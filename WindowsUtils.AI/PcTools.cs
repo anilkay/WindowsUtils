@@ -73,6 +73,7 @@ public static class PcTools
         new(CreateFunction(new Func<string>(GetNetworkAdapters)), false),
         new(CreateFunction(new Func<string>(GetFirewallPorts)), false),
         new(CreateFunction(new Func<bool, string, int, string>(GetOpenPorts)), false),
+        new(CreateFunction(new Func<string, string>(GetFileLocks)), false),
         new(CreateFunction(new Func<int, bool, string>(GetWindowsUpdateHistory)), false),
         new(CreateFunction(new Func<int, bool, int, CancellationToken, string>(GetEventLogSummary)), false),
         new(CreateFunction(new Func<string>(GetDiskHealth)), false),
@@ -533,6 +534,26 @@ public static class PcTools
 
     private static string Endpoint(string address, int port) =>
         address.Contains(':') ? $"[{address}]:{port}" : $"{address}:{port}";
+
+    [Description("Lists the processes that currently have a file open (Windows Restart Manager): process name, PID, "
+        + "service short name, application name and type. Read-only: nothing is closed or restarted. Local drive paths only.")]
+    public static string GetFileLocks(
+        [Description("Full file path.")] string path) => Run(() =>
+        RequireLocalFile(path).Bind(local =>
+            OperatingSystem.IsWindows()
+                ? FileLocks.Get(local).Map(locks => DescribeFileLocks(local, locks))
+                : NotOnWindows("File locks")));
+
+    private static string DescribeFileLocks(string path, IReadOnlyList<FileLockEntry> locks)
+    {
+        if (locks.Count == 0)
+            return $"No process is using {path}.";
+        return $"{locks.Count} process(es) are using {path}:{Environment.NewLine}" + Lines(locks.Select(l =>
+            $"{OrDefault(l.ProcessName, "?")} (PID {l.ProcessId})"
+            + (l.ServiceName.Length > 0 ? $", service {l.ServiceName}" : "")
+            + (l.AppName.Length > 0 ? $", {l.AppName}" : "")
+            + $" [{l.ApplicationType}]"));
+    }
 
     [Description("Gets the Windows Update history (newest first): date, update title, KB number, install/uninstall "
         + "and whether it succeeded or failed (with the error code). Read-only.")]
