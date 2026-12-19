@@ -81,9 +81,11 @@ public class TempCleanerControl : UtilityControl
 
     private async Task ScanAsync()
     {
-        _cts?.Cancel();
-        _cts = new CancellationTokenSource();
-        var token = _cts.Token;
+        if (_cts is { } previous)
+            await previous.CancelAsync();
+        using var cts = new CancellationTokenSource();
+        _cts = cts;
+        var token = cts.Token;
         SetBusy(true);
         _grid.Rows.Clear();
         _statusLabel.Text = L.T("Measuring temp and cache folders...");
@@ -115,6 +117,8 @@ public class TempCleanerControl : UtilityControl
         }
         finally
         {
+            if (ReferenceEquals(_cts, cts))
+                _cts = null;
             SetBusy(false);
         }
     }
@@ -143,13 +147,14 @@ public class TempCleanerControl : UtilityControl
         if (answer != DialogResult.Yes)
             return;
 
-        _cts?.Cancel();
-        _cts = new CancellationTokenSource();
-        var token = _cts.Token;
+        if (_cts is { } previous)
+            await previous.CancelAsync();
+        using var cts = new CancellationTokenSource();
+        _cts = cts;
+        var token = cts.Token;
         SetBusy(true);
         long deleted = 0, freed = 0, skipped = 0;
         var refused = new List<string>();
-        var cancelled = false;
         try
         {
             foreach (var size in selected)
@@ -168,7 +173,7 @@ public class TempCleanerControl : UtilityControl
         }
         catch (OperationCanceledException)
         {
-            cancelled = true; // the location being cleaned when Cancel was pressed is not in the totals
+            // Reported below: the location being cleaned when Cancel was pressed is not in the totals.
         }
         catch (Exception ex)
         {
@@ -176,8 +181,12 @@ public class TempCleanerControl : UtilityControl
         }
         finally
         {
+            if (ReferenceEquals(_cts, cts))
+                _cts = null;
             SetBusy(false);
         }
+
+        var cancelled = token.IsCancellationRequested;
 
         await ScanAsync();
         if (refused.Count > 0)

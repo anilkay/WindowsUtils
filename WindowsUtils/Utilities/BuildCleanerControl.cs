@@ -129,9 +129,11 @@ public class BuildCleanerControl : UtilityControl
 
     private async Task ScanAsync()
     {
-        _cts?.Cancel();
-        _cts = new CancellationTokenSource();
-        var token = _cts.Token;
+        if (_cts is { } previous)
+            await previous.CancelAsync();
+        using var cts = new CancellationTokenSource();
+        _cts = cts;
+        var token = cts.Token;
         SetBusy(true);
         _grid.Rows.Clear();
         _statusLabel.Text = L.T("Looking for .NET projects...");
@@ -179,6 +181,8 @@ public class BuildCleanerControl : UtilityControl
         }
         finally
         {
+            if (ReferenceEquals(_cts, cts))
+                _cts = null;
             SetBusy(false);
         }
     }
@@ -205,13 +209,14 @@ public class BuildCleanerControl : UtilityControl
         if (answer != DialogResult.Yes)
             return;
 
-        _cts?.Cancel();
-        _cts = new CancellationTokenSource();
-        var token = _cts.Token;
+        if (_cts is { } previous)
+            await previous.CancelAsync();
+        using var cts = new CancellationTokenSource();
+        _cts = cts;
+        var token = cts.Token;
         SetBusy(true);
         long folders = 0, files = 0, freed = 0, failed = 0;
         var refused = new List<string>();
-        var cancelled = false;
         try
         {
             foreach (var artifact in selected)
@@ -231,7 +236,7 @@ public class BuildCleanerControl : UtilityControl
         }
         catch (OperationCanceledException)
         {
-            cancelled = true; // folders deleted before Cancel are already gone
+            // Reported below: folders deleted before Cancel are already gone.
         }
         catch (Exception ex)
         {
@@ -239,8 +244,12 @@ public class BuildCleanerControl : UtilityControl
         }
         finally
         {
+            if (ReferenceEquals(_cts, cts))
+                _cts = null;
             SetBusy(false);
         }
+
+        var cancelled = token.IsCancellationRequested;
 
         var summary = failed > 0
             ? L.F("Deleted {0:N0} folder(s), freed {1} ({2:N0} files, {3:N0} locked or protected entries kept).", folders, FormatBytes(freed), files, failed)

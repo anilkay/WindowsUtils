@@ -29,67 +29,27 @@ public class DiskHealthControl : UtilityControl
 
     public DiskHealthControl()
     {
-        var topPanel = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            Height = 46,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            Padding = new Padding(4),
-        };
-
-        _refreshButton.Margin = new Padding(4, 6, 4, 4);
-        _statusLabel.AutoSize = true;
-        _statusLabel.Margin = new Padding(12, 12, 4, 4);
         _refreshButton.Click += async (_, _) => await LoadAsync();
 
-        topPanel.Controls.Add(_refreshButton.AsAccent());
-        topPanel.Controls.Add(_statusLabel);
+        var topPanel = CreateToolbar(_refreshButton.AsAccent(), _statusLabel);
 
         _grid = CreateGrid();
         _grid.SelectionMode = DataGridViewSelectionMode.CellSelect;
 
-        var note = new Label
-        {
-            Dock = DockStyle.Bottom,
-            Height = 26,
-            Text = L.T("Read-only. Temperature, wear and error counters need Administrator and a drive that reports them."),
-            TextAlign = ContentAlignment.MiddleLeft,
-            Padding = new Padding(6, 0, 0, 0),
-        };
-
-        Controls.Add(_grid);
-        Controls.Add(note);
-        Controls.Add(topPanel);
+        AddScreenLayout(_grid, CreateNote(L.T("Read-only. Temperature, wear and error counters need Administrator and a drive that reports them.")), topPanel);
 
         _ = LoadAsync();
     }
 
-    private async Task LoadAsync()
-    {
-        _refreshButton.Enabled = false;
-        _statusLabel.Text = L.T("Reading disk health...");
-        try
+    private Task LoadAsync() =>
+        LoadIntoAsync(_refreshButton, _statusLabel, L.T("Reading disk health..."), DiskHealth.Get, disks =>
         {
-            var result = await Task.Run(DiskHealth.Get);
-            if (result.IsFailed)
-            {
-                _statusLabel.Text = result.Errors[0].Message;
-                return;
-            }
-
-            var disks = result.Value;
             Fill(disks);
             var attention = disks.Count(d => d.NeedsAttention);
             _statusLabel.Text = attention == 0
                 ? L.F("{0} disk(s), all healthy.", disks.Count)
                 : L.F("{0} disk(s), {1} need attention.", disks.Count, attention);
-        }
-        finally
-        {
-            _refreshButton.Enabled = true;
-        }
-    }
+        });
 
     private void Fill(IReadOnlyList<DiskHealthInfo> disks)
     {

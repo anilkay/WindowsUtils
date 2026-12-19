@@ -104,7 +104,8 @@ public class EventLogControl : UtilityControl
 
     private async Task LoadAsync()
     {
-        _cts?.Cancel();
+        if (_cts is { } previous)
+            await previous.CancelAsync();
         var cts = _cts = new CancellationTokenSource();
         var hours = Periods[Math.Max(0, _periodBox.SelectedIndex)].Hours;
         var includeWarnings = _includeWarnings.Checked;

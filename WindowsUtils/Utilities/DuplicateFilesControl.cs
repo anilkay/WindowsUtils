@@ -316,42 +316,7 @@ public class DuplicateFilesControl : UtilityControl
         if (answer != DialogResult.Yes)
             return;
 
-        var deleted = 0;
-        var kept = 0;
-        var failures = new List<string>();
-        var owner = FindForm()?.Handle ?? Handle;
-        foreach (var row in rows)
-        {
-            var path = (string)row["FullPath"];
-            try
-            {
-                if (!RecycleBin.SendToRecycleBin(path, owner))
-                {
-                    kept++; // could not be recycled and the user declined permanent deletion
-                    continue;
-                }
-                row.Row.Delete();
-                deleted++;
-            }
-            catch (Exception ex)
-            {
-                failures.Add($"{path}: {ex.Message}");
-            }
-        }
-
-        RemoveResolvedGroups();
-        _statusLabel.Text = L.F("Deleted {0} file(s).", deleted)
-            + (kept > 0 ? " " + L.F("Kept {0} that could not be recycled.", kept) : "")
-            + (failures.Count > 0 ? " " + L.F("{0} failed.", failures.Count) : "");
-
-        if (failures.Count > 0)
-        {
-            MessageBox.Show(
-                string.Join(Environment.NewLine, failures.Take(5)),
-                L.T("Some files could not be deleted"),
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Warning);
-        }
+        RecycleRows(rows, _statusLabel, RemoveResolvedGroups);
     }
 
     /// <summary>Drops groups that have a single file left: it is no longer a duplicate.</summary>

@@ -26,29 +26,12 @@ public class OpenPortsControl : UtilityControl
         _table.Columns.Add("ProcessId", typeof(int));
         _table.Columns.Add("ProcessName", typeof(string));
 
-        var topPanel = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            Height = 46,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            Padding = new Padding(4),
-        };
-
-        _refreshButton.Margin = new Padding(4, 6, 4, 4);
-        _filterBox.Margin = new Padding(4, 8, 4, 4);
-        _listeningOnly.Margin = new Padding(12, 11, 4, 4);
-        _statusLabel.AutoSize = true;
-        _statusLabel.Margin = new Padding(12, 12, 4, 4);
 
         _refreshButton.Click += async (_, _) => await LoadAsync();
         _filterBox.TextChanged += (_, _) => ApplyFilter();
         _listeningOnly.CheckedChanged += (_, _) => Fill();
 
-        topPanel.Controls.Add(_refreshButton.AsAccent());
-        topPanel.Controls.Add(_filterBox);
-        topPanel.Controls.Add(_listeningOnly);
-        topPanel.Controls.Add(_statusLabel);
+        var topPanel = CreateToolbar(_refreshButton.AsAccent(), _filterBox, _listeningOnly, _statusLabel);
 
         _grid = CreateGrid();
         _grid.AutoGenerateColumns = false;
@@ -68,42 +51,17 @@ public class OpenPortsControl : UtilityControl
         process.MinimumWidth = 110;
         _grid.DataSource = _table;
 
-        var note = new Label
-        {
-            Dock = DockStyle.Bottom,
-            Height = 26,
-            Text = L.T("Read-only (like netstat -ano). Process names of other users' services need Administrator."),
-            TextAlign = ContentAlignment.MiddleLeft,
-            Padding = new Padding(6, 0, 0, 0),
-        };
-
-        Controls.Add(_grid);
-        Controls.Add(note);
-        Controls.Add(topPanel);
+        AddScreenLayout(_grid, CreateNote(L.T("Read-only (like netstat -ano). Process names of other users' services need Administrator.")), topPanel);
 
         _ = LoadAsync();
     }
 
-    private async Task LoadAsync()
-    {
-        _refreshButton.Enabled = false;
-        _statusLabel.Text = L.T("Reading connection tables...");
-        try
+    private Task LoadAsync() =>
+        LoadIntoAsync(_refreshButton, _statusLabel, L.T("Reading connection tables..."), OpenPorts.Get, ports =>
         {
-            var result = await Task.Run(OpenPorts.Get);
-            if (result.IsFailed)
-            {
-                _statusLabel.Text = result.Errors[0].Message;
-                return;
-            }
-            _ports = result.Value;
+            _ports = ports;
             Fill();
-        }
-        finally
-        {
-            _refreshButton.Enabled = true;
-        }
-    }
+        });
 
     private void Fill()
     {
@@ -123,11 +81,7 @@ public class OpenPortsControl : UtilityControl
 
     private void ApplyFilter()
     {
-        var filter = _filterBox.Text.Trim()
-            .Replace("[", "[[]")
-            .Replace("%", "[%]")
-            .Replace("*", "[*]")
-            .Replace("'", "''");
+        var filter = EscapeLike(_filterBox.Text);
         _table.DefaultView.RowFilter = filter.Length == 0
             ? ""
             : $"ProcessName LIKE '%{filter}%' OR LocalAddress LIKE '%{filter}%' OR RemoteAddress LIKE '%{filter}%' "

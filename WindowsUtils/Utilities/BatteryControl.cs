@@ -11,20 +11,8 @@ public class BatteryControl : UtilityControl
 
     public BatteryControl()
     {
-        var topPanel = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            Height = 46,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            Padding = new Padding(4),
-        };
-        _refreshButton.Margin = new Padding(4, 6, 4, 4);
-        _statusLabel.AutoSize = true;
-        _statusLabel.Margin = new Padding(12, 12, 4, 4);
         _refreshButton.Click += async (_, _) => await LoadAsync();
-        topPanel.Controls.Add(_refreshButton.AsAccent());
-        topPanel.Controls.Add(_statusLabel);
+        var topPanel = CreateToolbar(_refreshButton.AsAccent(), _statusLabel);
 
         _grid = CreateGrid();
         _grid.Columns.Add("Property", L.T("Property"));
@@ -33,29 +21,14 @@ public class BatteryControl : UtilityControl
         _grid.Columns["Value"]!.FillWeight = 70;
         MakeUnsortable(_grid);
 
-        var note = new Label
-        {
-            Dock = DockStyle.Bottom,
-            Height = 26,
-            Text = L.T("Read-only. Health = full-charge capacity as a share of the design capacity, as reported by the battery driver."),
-            TextAlign = ContentAlignment.MiddleLeft,
-            Padding = new Padding(6, 0, 0, 0),
-        };
-
-        Controls.Add(_grid);
-        Controls.Add(note);
-        Controls.Add(topPanel);
+        AddScreenLayout(_grid, CreateNote(L.T("Read-only. Health = full-charge capacity as a share of the design capacity, as reported by the battery driver.")), topPanel);
 
         _ = LoadAsync();
     }
 
-    private async Task LoadAsync()
-    {
-        _refreshButton.Enabled = false;
-        _statusLabel.Text = L.T("Reading battery and power status...");
-        try
+    private Task LoadAsync() =>
+        LoadIntoAsync(_refreshButton, _statusLabel, L.T("Reading battery and power status..."), () => FluentResults.Result.Ok(PowerInfo.Get()), report =>
         {
-            var report = await Task.Run(PowerInfo.Get);
             _grid.Rows.Clear();
             AddRow(L.T("Power Source"), L.V(report.PowerSource));
             AddRow(L.T("Power Plan"), report.PowerPlan ?? L.T("Unknown"));
@@ -77,16 +50,7 @@ public class BatteryControl : UtilityControl
             _statusLabel.Text = report.HasBattery
                 ? $"{report.ChargePercent?.ToString() ?? "?"}% · {L.V(report.ChargeState)}"
                 : L.T("No battery.");
-        }
-        catch (Exception ex)
-        {
-            _statusLabel.Text = L.F("Error: {0}", ex.Message);
-        }
-        finally
-        {
-            _refreshButton.Enabled = true;
-        }
-    }
+        });
 
     private void AddBatteryRows(BatteryDetails battery, bool prefixName)
     {

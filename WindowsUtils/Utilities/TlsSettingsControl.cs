@@ -177,9 +177,11 @@ public class TlsSettingsControl : UtilityControl
             return;
         }
 
-        _cts?.Cancel();
-        _cts = new CancellationTokenSource();
-        var token = _cts.Token;
+        if (_cts is { } previous)
+            await previous.CancelAsync();
+        using var cts = new CancellationTokenSource();
+        _cts = cts;
+        var token = cts.Token;
 
         _checkButton.Enabled = false;
         _cancelButton.Enabled = true;
@@ -204,6 +206,8 @@ public class TlsSettingsControl : UtilityControl
         }
         finally
         {
+            if (ReferenceEquals(_cts, cts))
+                _cts = null;
             _checkButton.Enabled = true;
             _cancelButton.Enabled = false;
         }

@@ -23,29 +23,12 @@ public class UpdateHistoryControl : UtilityControl
         _table.Columns.Add("Succeeded", typeof(bool));
         _table.Columns.Add("ErrorCode", typeof(string));
 
-        var topPanel = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            Height = 46,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            Padding = new Padding(4),
-        };
-
-        _refreshButton.Margin = new Padding(4, 6, 4, 4);
-        _filterBox.Margin = new Padding(4, 8, 4, 4);
-        _failedOnly.Margin = new Padding(12, 11, 4, 4);
-        _statusLabel.AutoSize = true;
-        _statusLabel.Margin = new Padding(12, 12, 4, 4);
 
         _refreshButton.Click += async (_, _) => await LoadAsync();
         _filterBox.TextChanged += (_, _) => ApplyFilter();
         _failedOnly.CheckedChanged += (_, _) => ApplyFilter();
 
-        topPanel.Controls.Add(_refreshButton.AsAccent());
-        topPanel.Controls.Add(_filterBox);
-        topPanel.Controls.Add(_failedOnly);
-        topPanel.Controls.Add(_statusLabel);
+        var topPanel = CreateToolbar(_refreshButton.AsAccent(), _filterBox, _failedOnly, _statusLabel);
 
         _grid = CreateGrid();
         _grid.AutoGenerateColumns = false;
@@ -69,35 +52,14 @@ public class UpdateHistoryControl : UtilityControl
             }
         };
 
-        var note = new Label
-        {
-            Dock = DockStyle.Bottom,
-            Height = 26,
-            Text = L.T("Read-only (Windows Update Agent history, newest first, up to 500 entries)."),
-            TextAlign = ContentAlignment.MiddleLeft,
-            Padding = new Padding(6, 0, 0, 0),
-        };
-
-        Controls.Add(_grid);
-        Controls.Add(note);
-        Controls.Add(topPanel);
+        AddScreenLayout(_grid, CreateNote(L.T("Read-only (Windows Update Agent history, newest first, up to 500 entries).")), topPanel);
 
         _ = LoadAsync();
     }
 
-    private async Task LoadAsync()
-    {
-        _refreshButton.Enabled = false;
-        _statusLabel.Text = L.T("Reading Windows Update history...");
-        try
+    private Task LoadAsync() =>
+        LoadIntoAsync(_refreshButton, _statusLabel, L.T("Reading Windows Update history..."), () => WindowsUpdateHistory.Get(500), entries =>
         {
-            var result = await Task.Run(() => WindowsUpdateHistory.Get(500));
-            if (result.IsFailed)
-            {
-                _statusLabel.Text = result.Errors[0].Message;
-                return;
-            }
-            var entries = result.Value;
             _table.BeginLoadData();
             _table.Rows.Clear();
             foreach (var e in entries)
@@ -106,20 +68,11 @@ public class UpdateHistoryControl : UtilityControl
             _table.DefaultView.Sort = "Date DESC";
             ApplyFilter();
             _statusLabel.Text = L.F("{0} entries, {1} failed.", entries.Count, entries.Count(e => !e.Succeeded));
-        }
-        finally
-        {
-            _refreshButton.Enabled = true;
-        }
-    }
+        });
 
     private void ApplyFilter()
     {
-        var filter = _filterBox.Text.Trim()
-            .Replace("[", "[[]")
-            .Replace("%", "[%]")
-            .Replace("*", "[*]")
-            .Replace("'", "''");
+        var filter = EscapeLike(_filterBox.Text);
         var parts = new List<string>();
         if (filter.Length > 0)
             parts.Add($"(Title LIKE '%{filter}%' OR Kb LIKE '%{filter}%')");

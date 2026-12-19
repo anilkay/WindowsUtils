@@ -23,26 +23,11 @@ public class InstalledProgramsControl : UtilityControl
         _table.Columns.Add("Scope", typeof(string));
         _table.Columns.Add("Location", typeof(string));
 
-        var topPanel = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            Height = 46,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            Padding = new Padding(4),
-        };
-
-        _refreshButton.Margin = new Padding(4, 6, 4, 4);
-        _filterBox.Margin = new Padding(4, 8, 4, 4);
-        _statusLabel.AutoSize = true;
-        _statusLabel.Margin = new Padding(12, 12, 4, 4);
 
         _refreshButton.Click += async (_, _) => await LoadAsync();
         _filterBox.TextChanged += (_, _) => ApplyFilter();
 
-        topPanel.Controls.Add(_refreshButton.AsAccent());
-        topPanel.Controls.Add(_filterBox);
-        topPanel.Controls.Add(_statusLabel);
+        var topPanel = CreateToolbar(_refreshButton.AsAccent(), _filterBox, _statusLabel);
 
         _grid = CreateGrid();
         _grid.AutoGenerateColumns = false;
@@ -71,29 +56,14 @@ public class InstalledProgramsControl : UtilityControl
                 e.ToolTipText = location;
         };
 
-        var note = new Label
-        {
-            Dock = DockStyle.Bottom,
-            Height = 26,
-            Text = L.T("Read-only (registry Uninstall keys). Click a header to sort. Blank size/date: not recorded by the installer."),
-            TextAlign = ContentAlignment.MiddleLeft,
-            Padding = new Padding(6, 0, 0, 0),
-        };
-
-        Controls.Add(_grid);
-        Controls.Add(note);
-        Controls.Add(topPanel);
+        AddScreenLayout(_grid, CreateNote(L.T("Read-only (registry Uninstall keys). Click a header to sort. Blank size/date: not recorded by the installer.")), topPanel);
 
         _ = LoadAsync();
     }
 
-    private async Task LoadAsync()
-    {
-        _refreshButton.Enabled = false;
-        _statusLabel.Text = L.T("Reading installed programs...");
-        try
+    private Task LoadAsync() =>
+        LoadIntoAsync(_refreshButton, _statusLabel, L.T("Reading installed programs..."), () => FluentResults.Result.Ok(InstalledPrograms.Get()), programs =>
         {
-            var programs = await Task.Run(InstalledPrograms.Get);
             _table.BeginLoadData();
             _table.Rows.Clear();
             foreach (var p in programs)
@@ -104,24 +74,11 @@ public class InstalledProgramsControl : UtilityControl
             _table.EndLoadData();
             ApplyFilter();
             _statusLabel.Text = L.F("{0} programs, {1} reported size.", programs.Count, FormatBytes(programs.Sum(p => p.SizeBytes ?? 0)));
-        }
-        catch (Exception ex)
-        {
-            _statusLabel.Text = L.F("Error: {0}", ex.GetBaseException().Message);
-        }
-        finally
-        {
-            _refreshButton.Enabled = true;
-        }
-    }
+        });
 
     private void ApplyFilter()
     {
-        var filter = _filterBox.Text.Trim()
-            .Replace("[", "[[]")
-            .Replace("%", "[%]")
-            .Replace("*", "[*]")
-            .Replace("'", "''");
+        var filter = EscapeLike(_filterBox.Text);
         _table.DefaultView.RowFilter = filter.Length == 0
             ? ""
             : $"Name LIKE '%{filter}%' OR Publisher LIKE '%{filter}%'";

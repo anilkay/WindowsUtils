@@ -88,9 +88,7 @@ public static class TlsProbe
             return Result.Fail(new ExceptionalError($"Could not connect to {endpoint}: {ex.Message}", ex));
         }
 
-        var remote = client.Client.RemoteEndPoint is IPEndPoint ip
-            ? (ip.Address.IsIPv4MappedToIPv6 ? ip.Address.MapToIPv4() : ip.Address).ToString()
-            : "";
+        var remote = client.Client.RemoteEndPoint is IPEndPoint ip ? Unmapped(ip.Address).ToString() : "";
 
         // The callback runs during the handshake; the chain is only valid inside it, so copy what we show.
         CertificateCapture? capture = null;
@@ -100,7 +98,9 @@ public static class TlsProbe
             TargetHost = host,
             EnabledSslProtocols = SslProtocols.None, // the operating system's defaults (Schannel settings)
             CertificateRevocationCheckMode = X509RevocationMode.NoCheck,
-            RemoteCertificateValidationCallback = (_, certificate, chain, errors) =>
+            // Accepting every certificate is the point of the probe: it reports the certificate and its errors
+            // instead of failing, and sends nothing after the handshake.
+            RemoteCertificateValidationCallback = (_, certificate, chain, errors) => // NOSONAR S4830 inspect-only TLS probe
             {
                 capture = CertificateCapture.From(certificate, chain, errors);
                 return true; // inspect only: nothing is sent after the handshake
@@ -132,12 +132,15 @@ public static class TlsProbe
             capture.NotBefore, capture.NotAfter, capture.Errors, capture.Chain);
     }
 
+    private static IPAddress Unmapped(IPAddress address) =>
+        address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address;
+
     private static string DescribeProtocol(SslProtocols protocol) => protocol switch
     {
 #pragma warning disable CS0618, SYSLIB0039 // named only to describe what was negotiated
-        SslProtocols.Ssl3 => "SSL 3.0",
-        SslProtocols.Tls => "TLS 1.0",
-        SslProtocols.Tls11 => "TLS 1.1",
+        SslProtocols.Ssl3 => "SSL 3.0", // NOSONAR S4423 only names the negotiated version, enables nothing
+        SslProtocols.Tls => "TLS 1.0", // NOSONAR S4423 only names the negotiated version, enables nothing
+        SslProtocols.Tls11 => "TLS 1.1", // NOSONAR S4423 only names the negotiated version, enables nothing
 #pragma warning restore CS0618, SYSLIB0039
         SslProtocols.Tls12 => "TLS 1.2",
         SslProtocols.Tls13 => "TLS 1.3",
