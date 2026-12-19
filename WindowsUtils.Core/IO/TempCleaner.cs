@@ -18,8 +18,8 @@ public sealed record CleanupSize(CleanupLocation Location, long Files, long Byte
 public sealed record CleanupResult(long DeletedFiles, long FreedBytes, long SkippedFiles);
 
 /// <summary>
-/// Temp and cache cleaner limited to a fixed list of safe locations (temp folders, browser and thumbnail
-/// caches, error reports, crash dumps). <see cref="Clean"/> only accepts folders that <see cref="GetLocations"/>
+/// Temp and cache cleaner limited to a fixed list of safe locations (temp folders, the Windows Update
+/// download cache, browser and thumbnail caches, error reports, crash dumps). <see cref="Clean"/> only accepts folders that <see cref="GetLocations"/>
 /// returns right now. Only files untouched for <see cref="MinimumAge"/> are deleted, so files a running program
 /// just wrote stay; files in use are skipped. Reparse points (junctions, symlinks) are never followed: each file
 /// is opened, checked to still lie inside its cleanup folder, and deleted through that same handle.
@@ -44,6 +44,8 @@ public static class TempCleaner
             // pointing at Documents or D:\Projects can never get its files deleted.
             new("User Temp", "Your temporary files (%TEMP%).", IsTempFolder(userTemp, local) ? [userTemp] : []),
             new("Windows Temp", "System temporary files (needs Administrator to clean most of them).", [Path.Combine(windows, "Temp")]),
+            new("Windows Update Cache", "Downloaded Windows Update files (SoftwareDistribution\\Download); Windows Update downloads them again when needed. Needs Administrator to clean most of them.",
+                [Path.Combine(windows, @"SoftwareDistribution\Download")]),
             new("Thumbnail Cache", "Explorer thumbnail cache; rebuilt automatically.",
                 [Path.Combine(local, @"Microsoft\Windows\Explorer")], "thumbcache_*.db", Recursive: false),
             new("Edge Cache", "Microsoft Edge web cache (all profiles).", ChromiumCaches(Path.Combine(local, @"Microsoft\Edge\User Data"))),

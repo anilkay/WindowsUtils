@@ -1231,6 +1231,12 @@
   <data name="value:System temporary files (needs Administrator to clean most of them)." xml:space="preserve">
     <value>Sistem geçici dosyaları (çoğunu temizlemek için Yönetici yetkisi gerekir).</value>
   </data>
+  <data name="value:Windows Update Cache" xml:space="preserve">
+    <value>Windows Update Önbelleği</value>
+  </data>
+  <data name="value:Downloaded Windows Update files (SoftwareDistribution\Download); Windows Update downloads them again when needed. Needs Administrator to clean most of them." xml:space="preserve">
+    <value>İndirilen Windows Update dosyaları (SoftwareDistribution\Download); Windows Update bunları gerektiğinde yeniden indirir. Çoğunu temizlemek için Yönetici yetkisi gerekir.</value>
+  </data>
   <data name="value:Thumbnail Cache" xml:space="preserve">
     <value>Küçük Resim Önbelleği</value>
   </data>

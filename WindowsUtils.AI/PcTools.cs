@@ -313,7 +313,8 @@ public static class PcTools
             }));
 
     [Description("Reports how much space temporary and cache files take in the safe cleanup locations (user and Windows Temp, "
-        + "thumbnail cache, Edge/Chrome/Firefox caches, error reports, crash dumps), and how much could be cleaned "
+        + "Windows Update download cache, thumbnail cache, Edge/Chrome/Firefox caches, error reports, crash dumps), "
+        + "and how much could be cleaned "
         + "(files older than 24 hours). Read-only: it never deletes anything; cleaning is done by the user on the Temp Cleaner screen.")]
     public static string GetTempCleanupSizes(CancellationToken cancellationToken = default) => Run(() =>
     {
