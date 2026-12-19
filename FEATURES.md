@@ -33,6 +33,8 @@ screens, the AI Chat / MCP tools (`WindowsUtils.AI/PcTools.cs`), and the `wutils
 | **Startup Programs** | Registry Run/RunOnce autostart entries. |
 | **Environment Variables** | Browse user, machine and process variables. |
 | **Battery and Power** | Battery charge, health, cycle count (WMI) and the active power plan. |
+| **Battery, Drivers and Hardware** | Battery health (or a clear "no battery"), installed drivers with signing (`Win32_PnPSignedDriver`), problem devices (Device Manager codes) and a hardware summary (CPU, memory modules, board, BIOS, GPU, disks). |
+| **Services and Tasks** | Services (`Win32_Service`) and scheduled tasks (Task Scheduler COM, hidden tasks too) with the Authenticode signature of the file that runs (embedded or catalog; svchost services resolve to their ServiceDll). Marks unsigned/missing files, user-writable folders, unquoted service paths and encoded/downloading task commands. |
 | **Runtime detectors** (inside System Information) | Installed Java (JAVA_HOME/registry/PATH), Python (PATH, PEP 514, py manager, pyenv-win), Node.js (PATH, registry, nvm-windows/Volta/fnm) and .NET Framework versions. |
 
 ### Users
@@ -49,6 +51,7 @@ screens, the AI Chat / MCP tools (`WindowsUtils.AI/PcTools.cs`), and the `wutils
 | **TCP Traceroute** | TCP-based traceroute (TTL-stepped SYN probes + ICMP hop mapping, needs admin), host name resolution. |
 | **Firewall Ports** | TCP/UDP ports opened by enabled inbound firewall rules (HNetCfg.FwPolicy2 COM, read-only). |
 | **Open Ports** | TCP/UDP listeners and connections with owning PID (iphlpapi extended tables, IPv4+IPv6). |
+| **Firewall and Defender** | Firewall state per profile (on/off, active network, default actions), Microsoft Defender status (real-time protection, signatures, scans, threat history) and which inbound allow rules match a port that is listening now. |
 | **TLS Settings** | SSL/TLS versions enabled in Windows Schannel (client + server, registry or OS defaults) **and** a TLS probe of a server: version, cipher suite, certificate chain. |
 
 ### Files
@@ -80,7 +83,8 @@ All read-only PC inspection. Untrusted model-chosen paths go through `ToLocalPat
 optional Windows features, top processes by memory, drives, list files/folders, largest files,
 duplicate files, folder sizes, temp sizes, startup programs, battery report, installed programs,
 local users, network adapters, firewall ports, open ports, update history, event log summary,
-disk health, TLS protocol settings, compute hash, verify hash.
+disk health, TLS protocol settings, services, scheduled tasks, firewall and Defender status, device drivers,
+hardware summary, compute hash, verify hash.
 
 **Approval required (private data, user is asked first):** `ReadTextFile`, `GetEnvironmentVariable`,
 `ListEnvironmentVariables`.
@@ -121,6 +125,11 @@ Long scans stop with Ctrl+C.
 | `ping` | | `ping <host> [n]`. |
 | `traceroute` | `trace` | `traceroute <host> [port] [hops] [--no-names] [--timeout ms]` (needs admin). |
 | `tls` | `schannel` | SSL/TLS versions enabled in Windows Schannel. |
+| `services` | `svc` | `services [--suspicious] [--running] [filter] [n]` — services with signature check. |
+| `tasks` | `schtasks` | `tasks [--suspicious] [--all] [filter] [n]` — scheduled tasks with signature check. |
+| `defender` | `security` | Firewall profiles, Defender status and inbound rules in use. |
+| `drivers` | | `drivers [--unsigned] [filter] [n]` — problem devices and drivers. |
+| `hardware` | `hw` | Hardware summary. |
 | `tlscheck` | `cert` | `tlscheck <host> [port]` — TLS version, cipher and certificate chain. |
 | `programs` | `apps` | `programs [name\|size\|date] [n] [filter]`. |
 | `startup` | | Programs registered to start with Windows. |
