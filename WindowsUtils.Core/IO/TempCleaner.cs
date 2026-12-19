@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.IO.Enumeration;
 using System.Runtime.InteropServices;
+using System.Security;
 using FluentResults;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
@@ -367,7 +368,7 @@ public static class TempCleaner
             using var servicingRestart = machine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending");
             return servicingRestart is not null;
         }
-        catch (Exception)
+        catch (Exception ex) when (ex is SecurityException or UnauthorizedAccessException or IOException)
         {
             return true;
         }
