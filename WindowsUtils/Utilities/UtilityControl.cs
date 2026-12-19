@@ -150,6 +150,14 @@ public abstract class UtilityControl : UserControl
     /// </summary>
     protected static bool WasCancelled(CancellationToken token) => token.IsCancellationRequested;
 
+    /// <summary>Shows the reasons some items were not processed, or nothing when every item was.</summary>
+    protected static void ShowRefused(IReadOnlyList<string> reasons, string heading, string caption)
+    {
+        if (reasons.Count == 0)
+            return;
+        MessageBox.Show(heading + "\n\n" + string.Join("\n", reasons), caption, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+    }
+
     protected static string EscapeLike(string text) => text.Trim()
         .Replace("[", "[[]")
         .Replace("%", "[%]")

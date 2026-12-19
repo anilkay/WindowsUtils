@@ -255,9 +255,7 @@ public class BuildCleanerControl : UtilityControl
         await ScanAsync();
         _statusLabel.Text = summary + " " + _statusLabel.Text;
 
-        if (refused.Count > 0)
-            MessageBox.Show(L.T("Some folders were not deleted:") + "\n\n" + string.Join("\n", refused.Take(10)),
-                L.T("Delete Build Outputs"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        ShowRefused(refused.Take(10).ToList(), L.T("Some folders were not deleted:"), L.T("Delete Build Outputs"));
         if (WasCancelled(token))
             _statusLabel.Text = L.T("Deleting cancelled; some folders may already be deleted.") + " " + _statusLabel.Text;
     }
