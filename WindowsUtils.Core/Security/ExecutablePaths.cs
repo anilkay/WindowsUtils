@@ -82,13 +82,14 @@ public static class ExecutablePaths
     {
         if (path.Length == 0 || path.IndexOfAny(Path.GetInvalidPathChars()) >= 0)
             return null;
-        if (Path.IsPathRooted(path))
-        {
-            if (!File.Exists(path) && !Path.HasExtension(path) && File.Exists(path + ".exe"))
-                return path + ".exe";
-            return path;
-        }
+        return Path.IsPathRooted(path) ? ResolveRooted(path) : ResolveOnPath(path);
+    }
 
+    private static string ResolveRooted(string path) =>
+        !File.Exists(path) && !Path.HasExtension(path) && File.Exists(path + ".exe") ? path + ".exe" : path;
+
+    private static string ResolveOnPath(string path)
+    {
         var names = Path.HasExtension(path) ? [path] : new[] { path + ".exe", path };
         var folders = new[] { System32, WindowsDir }
             .Concat((Environment.GetEnvironmentVariable("PATH") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
@@ -96,19 +97,24 @@ public static class ExecutablePaths
         {
             foreach (var name in names)
             {
-                try
-                {
-                    var candidate = Path.Combine(folder, name);
-                    if (File.Exists(candidate))
-                        return candidate;
-                }
-                catch (ArgumentException)
-                {
-                    // Malformed PATH entry: skip it.
-                }
+                if (TryCombine(folder, name) is { } candidate && File.Exists(candidate))
+                    return candidate;
             }
         }
         return path;
+    }
+
+    private static string? TryCombine(string folder, string name)
+    {
+        try
+        {
+            return Path.Combine(folder, name);
+        }
+        catch (ArgumentException)
+        {
+            // Malformed PATH entry: skip it.
+            return null;
+        }
     }
 
     private static string? SafeFullPath(string path)

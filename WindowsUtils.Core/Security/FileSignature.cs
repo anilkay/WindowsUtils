@@ -1,7 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Security.Cryptography.X509Certificates;
-using Microsoft.Win32.SafeHandles;
 
 namespace WindowsUtils.Core.Security;
 
@@ -79,6 +78,12 @@ public static class FileSignatureVerifier
     private const int WtdRevocationCheckNone = 0x10;
     private const int WtdCacheOnlyUrlRetrieval = 0x1000;
 
+    private const uint GenericRead = 0x80000000;
+    private const uint FileShareReadWriteDelete = 0x00000007;
+    private const uint OpenExisting = 3;
+    private const uint FileAttributeNormal = 0x80;
+    private static readonly IntPtr InvalidHandleValue = new(-1);
+
     private static readonly Guid GenericVerifyV2 = new("00AAC56B-CD44-11d0-8CC2-00C04FC295EE");
     private static readonly int P = IntPtr.Size;
 
@@ -115,17 +120,10 @@ public static class FileSignatureVerifier
     // Returns null when no catalog lists the file's hash (= unsigned), with the catalog's path on success.
     private static (int? Result, string? CatalogPath) VerifyCatalog(string path)
     {
-        SafeFileHandle file;
-        try
-        {
-            file = File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
+        var file = CreateFileW(path, GenericRead, FileShareReadWriteDelete, IntPtr.Zero, OpenExisting, FileAttributeNormal, IntPtr.Zero);
+        if (file == InvalidHandleValue || file == IntPtr.Zero)
             return (null, null);
-        }
-
-        using (file)
+        try
         {
             // Windows 10+ catalogs use SHA-256 member tags; older ones SHA-1.
             foreach (var algorithm in new[] { "SHA256", "SHA1" })
@@ -134,11 +132,15 @@ public static class FileSignatureVerifier
                 if (result.Result is not null)
                     return result;
             }
+            return (null, null);
         }
-        return (null, null);
+        finally
+        {
+            CloseHandle(file);
+        }
     }
 
-    private static (int? Result, string? CatalogPath) VerifyCatalog(string path, SafeFileHandle file, string algorithm)
+    private static (int? Result, string? CatalogPath) VerifyCatalog(string path, IntPtr file, string algorithm)
     {
         if (!CryptCATAdminAcquireContext2(out var catAdmin, IntPtr.Zero, algorithm, IntPtr.Zero, 0))
             return (null, null);
@@ -187,7 +189,7 @@ public static class FileSignatureVerifier
                 Marshal.WriteIntPtr(catalog, CatalogInfoLayout[2], catalogPathPtr);
                 Marshal.WriteIntPtr(catalog, CatalogInfoLayout[3], tagPtr);
                 Marshal.WriteIntPtr(catalog, CatalogInfoLayout[4], memberPathPtr);
-                Marshal.WriteIntPtr(catalog, CatalogInfoLayout[5], file.DangerousGetHandle());
+                Marshal.WriteIntPtr(catalog, CatalogInfoLayout[5], file);
                 Marshal.WriteIntPtr(catalog, CatalogInfoLayout[6], hashPtr);
                 Marshal.WriteInt32(catalog, CatalogInfoLayout[7], hashSize);
                 Marshal.WriteIntPtr(catalog, CatalogInfoLayout[9], catAdmin);
@@ -270,6 +272,14 @@ public static class FileSignatureVerifier
         }
     }
 
+    [DllImport("kernel32.dll", ExactSpelling = true, CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr CreateFileW(string fileName, uint desiredAccess, uint shareMode, IntPtr securityAttributes,
+        uint creationDisposition, uint flagsAndAttributes, IntPtr templateFile);
+
+    [DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CloseHandle(IntPtr handle);
+
     [DllImport("wintrust.dll", ExactSpelling = true)]
     private static extern int WinVerifyTrust(IntPtr hwnd, ref Guid action, IntPtr data);
 
@@ -280,7 +290,7 @@ public static class FileSignatureVerifier
 
     [DllImport("wintrust.dll", ExactSpelling = true, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool CryptCATAdminCalcHashFromFileHandle2(IntPtr catAdmin, SafeFileHandle file, ref int hashSize,
+    private static extern bool CryptCATAdminCalcHashFromFileHandle2(IntPtr catAdmin, IntPtr file, ref int hashSize,
         byte[]? hash, uint flags);
 
     [DllImport("wintrust.dll", ExactSpelling = true, SetLastError = true)]

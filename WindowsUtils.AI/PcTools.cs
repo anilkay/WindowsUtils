@@ -25,6 +25,9 @@ namespace WindowsUtils.AI;
 /// </summary>
 public static class PcTools
 {
+    private const string Unknown = "unknown";
+    private const string Never = "never";
+
     // Concrete OpenAI client (not IChatClient): the 7-argument AsAIAgent overload
     // used by ChatSession is defined on this type.
     internal static ChatClient CreateChatClient(string model, string apiKey, Uri endpoint) =>
@@ -339,7 +342,7 @@ public static class PcTools
         var lines = new List<string>
         {
             $"Power source: {report.PowerSource}",
-            $"Power plan: {report.PowerPlan ?? "unknown"}",
+            $"Power plan: {report.PowerPlan ?? Unknown}",
             $"Battery saver: {(report.BatterySaverOn ? "on" : "off")}",
         };
         if (!report.HasBattery)
@@ -347,14 +350,14 @@ public static class PcTools
             lines.Add("Battery: none detected (desktop, server or virtual machine).");
             return Lines(lines);
         }
-        lines.Add($"Charge: {(report.ChargePercent is int p ? $"{p}%" : "unknown")}, {report.ChargeState}");
+        lines.Add($"Charge: {(report.ChargePercent is int p ? $"{p}%" : Unknown)}, {report.ChargeState}");
         if (report.TimeRemaining is TimeSpan t)
             lines.Add($"Time remaining: {(int)t.TotalHours}h {t.Minutes}m");
         foreach (var b in report.Batteries)
         {
             lines.Add($"{b.Name}{(b.Manufacturer is null ? "" : $" ({b.Manufacturer})")}{(b.Chemistry is null ? "" : $", {b.Chemistry}")}: "
                 + $"design {b.DesignCapacity?.ToString("N0") ?? "?"} mWh, full charge {b.FullChargeCapacity?.ToString("N0") ?? "?"} mWh, "
-                + $"health {(b.HealthPercent is double h ? $"{h:0.#}%" : "unknown")}, cycles {b.CycleCount?.ToString() ?? "unknown"}"
+                + $"health {(b.HealthPercent is double h ? $"{h:0.#}%" : Unknown)}, cycles {b.CycleCount?.ToString() ?? Unknown}"
                 + (b.RateMilliwatts is long r ? $", {b.State?.ToLowerInvariant()} at {r / 1000.0:0.0} W" : ""));
         }
         return Lines(lines);
@@ -388,8 +391,8 @@ public static class PcTools
         var lines = list.Take(maxResults).Select(p =>
             $"{p.Name}{(p.Version.Length > 0 && !p.Name.Contains(p.Version, StringComparison.OrdinalIgnoreCase) ? $" {p.Version}" : "")}"
             + (p.Publisher.Length > 0 ? $" ({p.Publisher})" : "")
-            + $", size {(p.SizeBytes is long s ? ByteFormatter.FormatBytes(s) : "unknown")}"
-            + $", installed {p.InstallDate?.ToString("d") ?? "unknown"}");
+            + $", size {(p.SizeBytes is long s ? ByteFormatter.FormatBytes(s) : Unknown)}"
+            + $", installed {p.InstallDate?.ToString("d") ?? Unknown}");
         var more = list.Count > maxResults ? $"{Environment.NewLine}... {list.Count - maxResults} more" : "";
         return $"{list.Count} programs:{Environment.NewLine}" + Lines(lines) + more;
     });
@@ -416,8 +419,8 @@ public static class PcTools
             return "(no local user accounts found)";
         return Lines(accounts.Take(100).Select(a =>
             $"{a.Name}{(a.FullName.Length > 0 ? $" ({a.FullName})" : "")}: {LocalUsers.FormatStatus(a)}, {LocalUsers.FormatType(a)}, "
-            + $"last logon {a.LastLogon?.ToString("g") ?? "never"}, "
-            + $"password set {a.PasswordLastSet?.ToString("g") ?? "unknown"}{(a.PasswordNeverExpires ? " (never expires)" : "")}"
+            + $"last logon {a.LastLogon?.ToString("g") ?? Never}, "
+            + $"password set {a.PasswordLastSet?.ToString("g") ?? Unknown}{(a.PasswordNeverExpires ? " (never expires)" : "")}"
             + (a.Description.Length > 0 ? $", \"{a.Description}\"" : "")));
     });
 
@@ -670,15 +673,18 @@ public static class PcTools
         var more = rows.Count > max ? $"{Environment.NewLine}... {rows.Count - max} more" : "";
         return header + Environment.NewLine + Lines(rows.Take(max).Select(t =>
             $"{t.Path}: {t.State}; triggers {(t.Triggers.Count == 0 ? "none" : string.Join(", ", t.Triggers))}; "
-            + $"last {(t.LastRun is { } last ? last.ToString("g") : "never")} ({t.LastResult}); "
+            + $"last {(t.LastRun is { } last ? last.ToString("g") : Never)} ({t.LastResult}); "
             + $"next {(t.NextRun is { } next ? next.ToString("g") : "-")}; as {OrDefault(t.RunAs, "?")}; "
             + $"runs {Truncate(OrDefault(t.Action, "?"), 200)} [{DescribeSignature(t.Signature)}]"
             + (t.IsSuspicious ? $" WARNING: {string.Join("; ", t.Warnings)}" : ""))) + more;
     }
 
-    private static string DescribeSignature(FileSignature? signature) =>
-        signature is null ? "signature not checked"
-            : signature.Signer is { } signer ? $"{signature.State} by {signer}" : signature.State;
+    private static string DescribeSignature(FileSignature? signature) => signature switch
+    {
+        null => "signature not checked",
+        { Signer: { } signer } s => $"{s.State} by {signer}",
+        { } s => s.State,
+    };
 
     [Description("Security summary: Windows Firewall state per profile (Domain/Private/Public: on/off, active network, "
         + "default inbound/outbound action), Microsoft Defender status (real-time protection, behavior monitor, tamper "
@@ -693,38 +699,56 @@ public static class PcTools
     private static Result<string> DescribeSecurity()
     {
         var lines = new List<string> { "Firewall profiles:" };
+        AddFirewallProfiles(lines);
+        lines.Add("Microsoft Defender:");
+        AddDefender(lines);
+        AddRuleUsage(lines);
+        return Lines(lines);
+    }
+
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static void AddFirewallProfiles(List<string> lines)
+    {
         var profiles = FirewallStatus.GetProfiles();
         if (profiles.IsFailed)
+        {
             lines.Add("  " + Describe(profiles.Errors[0]));
-        else
-            lines.AddRange(profiles.Value.Select(p =>
-                $"  {p.Profile}{(p.IsActive ? " (active)" : "")}: {(p.Enabled ? "ON" : "OFF")}, inbound {p.DefaultInbound}, "
-                + $"outbound {p.DefaultOutbound}{(p.BlockAllInbound ? ", blocks all inbound" : "")}"
-                + (p.NeedsAttention ? " WARNING: firewall is off on an active network" : "")));
+            return;
+        }
+        lines.AddRange(profiles.Value.Select(p =>
+            $"  {p.Profile}{(p.IsActive ? " (active)" : "")}: {(p.Enabled ? "ON" : "OFF")}, inbound {p.DefaultInbound}, "
+            + $"outbound {p.DefaultOutbound}{(p.BlockAllInbound ? ", blocks all inbound" : "")}"
+            + (p.NeedsAttention ? " WARNING: firewall is off on an active network" : "")));
+    }
 
-        lines.Add("Microsoft Defender:");
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static void AddDefender(List<string> lines)
+    {
         var defender = DefenderStatus.Get();
         if (defender.IsFailed)
+        {
             lines.Add("  " + Describe(defender.Errors[0]));
-        else
-            lines.AddRange(DescribeDefender(defender.Value).Select(l => "  " + l));
+            return;
+        }
+        lines.AddRange(DescribeDefender(defender.Value).Select(l => "  " + l));
+    }
 
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static void AddRuleUsage(List<string> lines)
+    {
         var usage = FirewallStatus.GetRuleUsage();
         if (usage.IsFailed)
         {
             lines.Add("Inbound allow rules: " + Describe(usage.Errors[0]));
+            return;
         }
-        else
-        {
-            var inUse = usage.Value.Where(u => u.IsInUse).ToList();
-            lines.Add($"Inbound allow rules: {usage.Value.Count} enabled, {inUse.Count} match a port that is listening now:");
-            lines.AddRange(inUse.Take(40).Select(u =>
-                $"  {u.Rule.Protocol,-4} {u.Rule.LocalPorts,-16} {u.Rule.Name} <- "
-                + string.Join(", ", u.Listeners.Select(l => $"{l.LocalPort} {OrDefault(l.ProcessName, "?")} (PID {l.ProcessId})"))));
-            if (inUse.Count > 40)
-                lines.Add($"  ... {inUse.Count - 40} more");
-        }
-        return Lines(lines);
+        var inUse = usage.Value.Where(u => u.IsInUse).ToList();
+        lines.Add($"Inbound allow rules: {usage.Value.Count} enabled, {inUse.Count} match a port that is listening now:");
+        lines.AddRange(inUse.Take(40).Select(u =>
+            $"  {u.Rule.Protocol,-4} {u.Rule.LocalPorts,-16} {u.Rule.Name} <- "
+            + string.Join(", ", u.Listeners.Select(l => $"{l.LocalPort} {OrDefault(l.ProcessName, "?")} (PID {l.ProcessId})"))));
+        if (inUse.Count > 40)
+            lines.Add($"  ... {inUse.Count - 40} more");
     }
 
     private static IEnumerable<string> DescribeDefender(DefenderReport d)
@@ -736,25 +760,41 @@ public static class PcTools
             yield return "Not available (removed, or replaced by another antivirus).";
             yield break;
         }
-        static string OnOff(bool? value) => value switch { true => "on", false => "OFF", null => "unknown" };
-        yield return $"Mode: {d.RunningMode ?? "unknown"}, antivirus {OnOff(d.AntivirusEnabled)}, real-time protection {OnOff(d.RealTimeProtection)}, "
-            + $"behavior monitor {OnOff(d.BehaviorMonitor)}, tamper protection {OnOff(d.TamperProtection)}";
-        yield return $"Signatures: {d.SignatureVersion ?? "?"}, updated {(d.SignatureUpdated is { } u ? u.ToString("g") : "unknown")}"
-            + (d.SignatureAgeDays is { } age ? $" ({age} day(s) old)" : "") + $"; engine {d.EngineVersion ?? "?"}, product {d.ProductVersion ?? "?"}";
-        yield return $"Last quick scan: {(d.LastQuickScan is { } q ? q.ToString("g") : "never")}; last full scan: {(d.LastFullScan is { } f ? f.ToString("g") : "never")}";
-        if (d.Threats is null)
-            yield return "Threat history: not readable (needs Administrator).";
-        else if (d.Threats.Count == 0)
-            yield return "Threat history: no threats detected.";
-        else
-        {
-            yield return $"Threat history: {d.Threats.Count} detection(s), {d.Threats.Count(t => t.IsActive)} still active:";
-            foreach (var t in d.Threats.Take(20))
-                yield return $"  {(t.Detected is { } when ? when.ToString("g") : "?")} {t.Name} ({t.Severity}), {t.Status}"
-                    + (t.IsActive ? ", ACTIVE" : "") + (t.Resources.Length > 0 ? $": {Truncate(t.Resources, 200)}" : "");
-        }
+        foreach (var line in DescribeDefenderStatus(d))
+            yield return line;
+        foreach (var line in DescribeThreats(d))
+            yield return line;
         if (d.NeedsAttention)
             yield return "WARNING: protection is off, signatures are over a week old or a threat is still active.";
+    }
+
+    private static IEnumerable<string> DescribeDefenderStatus(DefenderReport d)
+    {
+        yield return $"Mode: {d.RunningMode ?? Unknown}, antivirus {OnOff(d.AntivirusEnabled)}, real-time protection {OnOff(d.RealTimeProtection)}, "
+            + $"behavior monitor {OnOff(d.BehaviorMonitor)}, tamper protection {OnOff(d.TamperProtection)}";
+        yield return $"Signatures: {d.SignatureVersion ?? "?"}, updated {(d.SignatureUpdated is { } u ? u.ToString("g") : Unknown)}"
+            + (d.SignatureAgeDays is { } age ? $" ({age} day(s) old)" : "") + $"; engine {d.EngineVersion ?? "?"}, product {d.ProductVersion ?? "?"}";
+        yield return $"Last quick scan: {(d.LastQuickScan is { } q ? q.ToString("g") : Never)}; last full scan: {(d.LastFullScan is { } f ? f.ToString("g") : Never)}";
+    }
+
+    private static string OnOff(bool? value) => value switch { true => "on", false => "OFF", null => Unknown };
+
+    private static IEnumerable<string> DescribeThreats(DefenderReport d)
+    {
+        if (d.Threats is null)
+        {
+            yield return "Threat history: not readable (needs Administrator).";
+            yield break;
+        }
+        if (d.Threats.Count == 0)
+        {
+            yield return "Threat history: no threats detected.";
+            yield break;
+        }
+        yield return $"Threat history: {d.Threats.Count} detection(s), {d.Threats.Count(t => t.IsActive)} still active:";
+        foreach (var t in d.Threats.Take(20))
+            yield return $"  {(t.Detected is { } when ? when.ToString("g") : "?")} {t.Name} ({t.Severity}), {t.Status}"
+                + (t.IsActive ? ", ACTIVE" : "") + (t.Resources.Length > 0 ? $": {Truncate(t.Resources, 200)}" : "");
     }
 
     [Description("Lists devices with a problem (as Device Manager's warning icon: code and reason), then installed device "

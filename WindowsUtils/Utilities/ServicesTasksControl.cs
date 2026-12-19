@@ -9,6 +9,11 @@ namespace WindowsUtils.Utilities;
 // Authenticode signature of the file that runs and mark suspicious rows in red. Read-only.
 public class ServicesTasksControl : UtilityControl
 {
+    private const string StateColumn = "State";
+    private const string SignatureColumn = "Signature";
+    private const string WarningsColumn = "Warnings";
+    private const string PathColumn = "Path";
+
     private readonly RadioButton _servicesView = new() { Text = L.T("Services"), AutoSize = true, Checked = true };
     private readonly RadioButton _tasksView = new() { Text = L.T("Scheduled tasks"), AutoSize = true };
     private readonly TextBox _filterBox = new() { PlaceholderText = L.T("Filter by name, account or path..."), Width = 240 };
@@ -29,15 +34,15 @@ public class ServicesTasksControl : UtilityControl
 
     public ServicesTasksControl()
     {
-        foreach (var column in new[] { "DisplayName", "Name", "State", "StartMode", "Account", "Signature", "Warnings", "Path" })
+        foreach (var column in new[] { "DisplayName", "Name", StateColumn, "StartMode", "Account", SignatureColumn, WarningsColumn, PathColumn })
             _services.Columns.Add(column, typeof(string));
         _services.Columns.Add("Suspicious", typeof(bool));
-        foreach (var column in new[] { "Path", "State", "Triggers" })
+        foreach (var column in new[] { PathColumn, StateColumn, "Triggers" })
             _tasks.Columns.Add(column, typeof(string));
         _tasks.Columns.Add("LastRun", typeof(DateTime));
         _tasks.Columns.Add("LastResult", typeof(string));
         _tasks.Columns.Add("NextRun", typeof(DateTime));
-        foreach (var column in new[] { "RunAs", "Signature", "Warnings", "Action" })
+        foreach (var column in new[] { "RunAs", SignatureColumn, WarningsColumn, "Action" })
             _tasks.Columns.Add(column, typeof(string));
         _tasks.Columns.Add("Suspicious", typeof(bool));
         _tasks.Columns.Add("Microsoft", typeof(bool));
@@ -77,26 +82,26 @@ public class ServicesTasksControl : UtilityControl
         _servicesGrid.AutoGenerateColumns = false;
         Column(_servicesGrid, "DisplayName", L.T("Display Name"), 22);
         Column(_servicesGrid, "Name", L.T("Name"), 12);
-        Column(_servicesGrid, "State", L.T("State"), 0);
+        Column(_servicesGrid, StateColumn, L.T(StateColumn), 0);
         Column(_servicesGrid, "StartMode", L.T("Start Type"), 0);
         Column(_servicesGrid, "Account", L.T("Account"), 12);
-        Column(_servicesGrid, "Signature", L.T("Signature"), 16);
-        Column(_servicesGrid, "Warnings", L.T("Warnings"), 14);
-        Column(_servicesGrid, "Path", L.T("Path"), 24);
+        Column(_servicesGrid, SignatureColumn, L.T(SignatureColumn), 16);
+        Column(_servicesGrid, WarningsColumn, L.T(WarningsColumn), 14);
+        Column(_servicesGrid, PathColumn, L.T(PathColumn), 24);
         _servicesGrid.DataSource = _services;
         _servicesGrid.CellFormatting += MarkSuspicious;
 
         _tasksGrid = CreateGrid();
         _tasksGrid.AutoGenerateColumns = false;
-        Column(_tasksGrid, "Path", L.T("Task"), 24);
-        Column(_tasksGrid, "State", L.T("State"), 0);
+        Column(_tasksGrid, PathColumn, L.T("Task"), 24);
+        Column(_tasksGrid, StateColumn, L.T(StateColumn), 0);
         Column(_tasksGrid, "Triggers", L.T("Triggers"), 10);
         Column(_tasksGrid, "LastRun", L.T("Last Run"), 0);
         Column(_tasksGrid, "LastResult", L.T("Last Result"), 0);
         Column(_tasksGrid, "NextRun", L.T("Next Run"), 0);
         Column(_tasksGrid, "RunAs", L.T("Run As"), 8);
-        Column(_tasksGrid, "Signature", L.T("Signature"), 14);
-        Column(_tasksGrid, "Warnings", L.T("Warnings"), 12);
+        Column(_tasksGrid, SignatureColumn, L.T(SignatureColumn), 14);
+        Column(_tasksGrid, WarningsColumn, L.T(WarningsColumn), 12);
         Column(_tasksGrid, "Action", L.T("Action"), 22);
         _tasksGrid.DataSource = _tasks;
         _tasksGrid.CellFormatting += MarkSuspicious;
@@ -139,7 +144,7 @@ public class ServicesTasksControl : UtilityControl
     {
         if (sender is DataGridView grid && e.RowIndex >= 0
             && grid.Rows[e.RowIndex].DataBoundItem is DataRowView row && row["Suspicious"] is true)
-            e.CellStyle!.ForeColor = Theme.Danger;
+            e.CellStyle.ForeColor = Theme.Danger;
     }
 
     private void ShowView()
@@ -153,9 +158,11 @@ public class ServicesTasksControl : UtilityControl
 
     private async Task LoadAsync()
     {
-        _cts?.Cancel();
-        _cts = new CancellationTokenSource();
-        var token = _cts.Token;
+        if (_cts is { } previous)
+            await previous.CancelAsync();
+        using var cts = new CancellationTokenSource();
+        _cts = cts;
+        var token = cts.Token;
         _refreshButton.Enabled = false;
         _loading = true;
         _statusLabel.Text = L.T("Reading services and tasks, checking signatures...");
@@ -181,6 +188,8 @@ public class ServicesTasksControl : UtilityControl
         }
         finally
         {
+            if (ReferenceEquals(_cts, cts))
+                _cts = null;
             if (!token.IsCancellationRequested)
                 _refreshButton.Enabled = true;
         }
@@ -210,9 +219,12 @@ public class ServicesTasksControl : UtilityControl
         ApplyFilter();
     }
 
-    private static string Signature(FileSignature? signature) =>
-        signature is null ? ""
-            : signature.Signer is { } signer ? L.F("{0} ({1})", L.V(signature.State), signer) : L.V(signature.State);
+    private static string Signature(FileSignature? signature) => signature switch
+    {
+        null => "",
+        { Signer: { } signer } s => L.F("{0} ({1})", L.V(s.State), signer),
+        { } s => L.V(s.State),
+    };
 
     private static string Warnings(IReadOnlyList<string> warnings) => string.Join("; ", warnings.Select(L.V));
 
@@ -245,19 +257,22 @@ public class ServicesTasksControl : UtilityControl
     {
         if (_loading)
             return;
-        if (_servicesView.Checked)
-        {
-            _statusLabel.Text = _servicesError.Length > 0
-                ? _servicesError
-                : L.F("{0} services, {1} running, {2} suspicious.", _serviceList.Count,
-                    _serviceList.Count(s => s.State == "Running"), _serviceList.Count(s => s.IsSuspicious));
-        }
-        else
-        {
-            _statusLabel.Text = _tasksError.Length > 0
-                ? _tasksError
-                : L.F("{0} tasks, {1} suspicious.", _taskList.Tasks.Count, _taskList.Tasks.Count(t => t.IsSuspicious))
-                  + (_taskList.UnreadableFolders > 0 ? " " + L.F("{0} folder(s) need Administrator.", _taskList.UnreadableFolders) : "");
-        }
+        _statusLabel.Text = _servicesView.Checked ? ServicesStatus() : TasksStatus();
+    }
+
+    private string ServicesStatus() =>
+        _servicesError.Length > 0
+            ? _servicesError
+            : L.F("{0} services, {1} running, {2} suspicious.", _serviceList.Count,
+                _serviceList.Count(s => s.State == "Running"), _serviceList.Count(s => s.IsSuspicious));
+
+    private string TasksStatus()
+    {
+        if (_tasksError.Length > 0)
+            return _tasksError;
+        var status = L.F("{0} tasks, {1} suspicious.", _taskList.Tasks.Count, _taskList.Tasks.Count(t => t.IsSuspicious));
+        return _taskList.UnreadableFolders > 0
+            ? status + " " + L.F("{0} folder(s) need Administrator.", _taskList.UnreadableFolders)
+            : status;
     }
 }

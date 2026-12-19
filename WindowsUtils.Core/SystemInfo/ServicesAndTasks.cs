@@ -258,8 +258,10 @@ public static class ScheduledTasks
                 dynamic definition = task.Definition;
                 foreach (dynamic trigger in definition.Triggers)
                     triggers.Add(TriggerName((int)trigger.Type));
-                foreach (dynamic a in definition.Actions)
+                dynamic actions = definition.Actions;
+                if (actions.Count > 0)
                 {
+                    dynamic a = actions.Item(1);
                     var kind = (int)a.Type;
                     if (kind == ActionExec)
                     {
@@ -274,7 +276,6 @@ public static class ScheduledTasks
                         action = $"COM handler {classId}";
                         exe = ComServerDll(classId);
                     }
-                    break; // the first action is what the task is about; most have only one
                 }
                 runAs = (string?)definition.Principal.UserId ?? (string?)definition.Principal.GroupId ?? "";
                 author = (string?)definition.RegistrationInfo.Author ?? "";

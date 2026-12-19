@@ -9,6 +9,8 @@ namespace WindowsUtils.Cli;
 // nothing is changed — destructive actions stay in the GUI only. Long scans stop with Ctrl+C.
 static class Program
 {
+    private const string CountArgument = "count";
+
     private sealed record Command(
         string Name,
         string[] Aliases,
@@ -56,7 +58,7 @@ static class Program
             {
                 var all = a.Any(x => x.Equals("--all", StringComparison.OrdinalIgnoreCase));
                 var rest = a.Where(x => !x.Equals("--all", StringComparison.OrdinalIgnoreCase)).ToArray();
-                return Respond(OptionalInt(rest, 1, "count", 100)
+                return Respond(OptionalInt(rest, 1, CountArgument, 100)
                     .Map(n => PcTools.GetOpenPorts(!all, rest.Length > 0 ? rest[0] : "", n)));
             }),
 
@@ -65,7 +67,7 @@ static class Program
             {
                 var failed = a.Any(x => x.Equals("--failed", StringComparison.OrdinalIgnoreCase));
                 var rest = a.Where(x => !x.Equals("--failed", StringComparison.OrdinalIgnoreCase)).ToArray();
-                return Respond(OptionalInt(rest, 0, "count", 30).Map(n => PcTools.GetWindowsUpdateHistory(n, failed)));
+                return Respond(OptionalInt(rest, 0, CountArgument, 30).Map(n => PcTools.GetWindowsUpdateHistory(n, failed)));
             }),
 
         new("events", ["eventlog"], "events [hours] [--errors] [n]", "Recent errors/warnings in the event logs, by source.",
@@ -74,7 +76,7 @@ static class Program
                 var errorsOnly = a.Any(x => x.Equals("--errors", StringComparison.OrdinalIgnoreCase));
                 var rest = a.Where(x => !x.Equals("--errors", StringComparison.OrdinalIgnoreCase)).ToArray();
                 return Respond(OptionalInt(rest, 0, "hours", 24)
-                    .Bind(hours => OptionalInt(rest, 1, "count", 30)
+                    .Bind(hours => OptionalInt(rest, 1, CountArgument, 30)
                         .Map(n => PcTools.GetEventLogSummary(hours, !errorsOnly, n, ct))));
             }),
 
@@ -86,7 +88,7 @@ static class Program
             {
                 if (a.Length == 0)
                     return Error("Missing host.", "ping <host> [n]");
-                var n = OptionalInt(a, 1, "count", 4);
+                var n = OptionalInt(a, 1, CountArgument, 4);
                 if (n.IsFailed)
                     return Error(n.Errors[0].Message);
                 return Print(await PcTools.PingHost(a[0], n.Value, ct));
@@ -144,7 +146,7 @@ static class Program
             (a, ct) =>
             {
                 var (flags, rest) = SplitFlags(a, "--suspicious", "--running");
-                return Respond(OptionalInt(rest, 1, "count", 60)
+                return Respond(OptionalInt(rest, 1, CountArgument, 60)
                     .Map(n => PcTools.GetServices(flags[0], flags[1], rest.Length > 0 ? rest[0] : "", n, ct)));
             }),
 
@@ -152,7 +154,7 @@ static class Program
             (a, ct) =>
             {
                 var (flags, rest) = SplitFlags(a, "--suspicious", "--all");
-                return Respond(OptionalInt(rest, 1, "count", 60)
+                return Respond(OptionalInt(rest, 1, CountArgument, 60)
                     .Map(n => PcTools.GetScheduledTasks(flags[0], flags[1], rest.Length > 0 ? rest[0] : "", n, ct)));
             }),
 
@@ -163,7 +165,7 @@ static class Program
             (a, _) =>
             {
                 var (flags, rest) = SplitFlags(a, "--unsigned");
-                return Respond(OptionalInt(rest, 1, "count", 60)
+                return Respond(OptionalInt(rest, 1, CountArgument, 60)
                     .Map(n => PcTools.GetDeviceDrivers(rest.Length > 0 ? rest[0] : "", flags[0], n)));
             }),
 
@@ -171,7 +173,7 @@ static class Program
             (_, _) => Ok(PcTools.GetHardwareSummary())),
 
         new("programs", ["apps"], "programs [name|size|date] [n] [filter]", "Installed programs, sortable by name, size or date.",
-            (a, _) => Respond(OptionalInt(a, 1, "count", 50)
+            (a, _) => Respond(OptionalInt(a, 1, CountArgument, 50)
                 .Map(n => PcTools.GetInstalledPrograms(a.Length > 0 ? a[0] : "name", a.Length > 2 ? a[2] : "", n)))),
 
         new("startup", [], "startup", "Programs registered to start with Windows.",
@@ -192,7 +194,7 @@ static class Program
             (a, _) =>
             {
                 var target = a.Length > 0 ? a[0] : "Process";
-                return Respond(OptionalInt(a, 1, "count", 200).Map(n => PcTools.ListEnvironmentVariables(target, n)));
+                return Respond(OptionalInt(a, 1, CountArgument, 200).Map(n => PcTools.ListEnvironmentVariables(target, n)));
             }),
 
         new("files", [], "files <dir> [pattern] [n]", "List files and folders in a directory.",
@@ -200,7 +202,7 @@ static class Program
             {
                 if (a.Length == 0)
                     return Fail("Missing directory.", "files <dir> [pattern] [n]");
-                return Respond(OptionalInt(a, 2, "count", 50).Map(n => PcTools.ListFiles(a[0], a.Length > 1 ? a[1] : "*.*", n)));
+                return Respond(OptionalInt(a, 2, CountArgument, 50).Map(n => PcTools.ListFiles(a[0], a.Length > 1 ? a[1] : "*.*", n)));
             }),
 
         new("folders", [], "folders <dir> [pattern] [n]", "List subfolders in a directory.",
@@ -208,21 +210,21 @@ static class Program
             {
                 if (a.Length == 0)
                     return Fail("Missing directory.", "folders <dir> [pattern] [n]");
-                return Respond(OptionalInt(a, 2, "count", 50).Map(n => PcTools.ListFolders(a[0], a.Length > 1 ? a[1] : "*", n)));
+                return Respond(OptionalInt(a, 2, CountArgument, 50).Map(n => PcTools.ListFolders(a[0], a.Length > 1 ? a[1] : "*", n)));
             }),
 
         new("largest", [], "largest <dir> [n]", "Largest files in a folder, recursive.",
             (a, _) =>
             {
                 var dir = a.Length > 0 ? a[0] : ".";
-                return Respond(OptionalInt(a, 1, "count", 10).Map(n => PcTools.GetLargestFiles(dir, n, true)));
+                return Respond(OptionalInt(a, 1, CountArgument, 10).Map(n => PcTools.GetLargestFiles(dir, n, true)));
             }),
 
         new("foldersize", ["dirsize"], "foldersize <dir> [n]", "What takes space inside a folder.",
             (a, ct) =>
             {
                 var dir = a.Length > 0 ? a[0] : ".";
-                return Respond(OptionalInt(a, 1, "count", 20).Map(n => PcTools.GetFolderSizes(dir, n, ct)));
+                return Respond(OptionalInt(a, 1, CountArgument, 20).Map(n => PcTools.GetFolderSizes(dir, n, ct)));
             }),
 
         new("duplicates", ["dup"], "duplicates <dir> [minMb] [n]", "Duplicate files by content (read-only).",

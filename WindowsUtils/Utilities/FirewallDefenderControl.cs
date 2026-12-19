@@ -128,36 +128,11 @@ public class FirewallDefenderControl : UtilityControl
         {
             var (profiles, defender, rules) = await Task.Run(() =>
                 (FirewallStatus.GetProfiles(), DefenderStatus.Get(), FirewallStatus.GetRuleUsage()));
-
-            var problems = 0;
-            _profileGrid.Rows.Clear();
-            if (profiles.IsFailed)
-            {
-                _statusLabel.Text = profiles.Errors[0].Message;
-            }
-            else
-            {
-                foreach (var p in profiles.Value)
-                {
-                    var row = _profileGrid.Rows[_profileGrid.Rows.Add(L.V(p.Profile), p.IsActive ? L.T("Yes") : L.T("No"),
-                        p.Enabled ? L.T("On") : L.T("Off"), L.V(p.DefaultInbound), L.V(p.DefaultOutbound),
-                        p.BlockAllInbound ? L.T("Yes") : L.T("No"))];
-                    if (!p.Enabled)
-                        row.Cells[2].Style.ForeColor = p.IsActive ? Theme.Danger : Theme.SubtleText;
-                    if (p.IsActive)
-                        row.Cells[0].Style.Font = Theme.SemiboldFont;
-                }
-                problems += profiles.Value.Count(p => p.NeedsAttention);
-            }
-
+            var problems = FillProfiles(profiles);
             FillDefender(defender);
             if (defender.IsSuccess && defender.Value.NeedsAttention)
                 problems++;
-
-            _rules = rules.IsSuccess ? rules.Value : [];
-            _rulesStatus.Text = rules.IsFailed ? rules.Errors[0].Message : "";
-            FillRules();
-
+            SetRules(rules);
             if (profiles.IsSuccess)
                 _statusLabel.Text = problems == 0 ? L.T("Firewall and Defender look fine.") : L.F("{0} item(s) need attention.", problems);
         }
@@ -165,6 +140,34 @@ public class FirewallDefenderControl : UtilityControl
         {
             _refreshButton.Enabled = true;
         }
+    }
+
+    private int FillProfiles(FluentResults.Result<IReadOnlyList<FirewallProfileState>> profiles)
+    {
+        _profileGrid.Rows.Clear();
+        if (profiles.IsFailed)
+        {
+            _statusLabel.Text = profiles.Errors[0].Message;
+            return 0;
+        }
+        foreach (var p in profiles.Value)
+        {
+            var row = _profileGrid.Rows[_profileGrid.Rows.Add(L.V(p.Profile), p.IsActive ? L.T("Yes") : L.T("No"),
+                p.Enabled ? L.T("On") : L.T("Off"), L.V(p.DefaultInbound), L.V(p.DefaultOutbound),
+                p.BlockAllInbound ? L.T("Yes") : L.T("No"))];
+            if (!p.Enabled)
+                row.Cells[2].Style.ForeColor = p.IsActive ? Theme.Danger : Theme.SubtleText;
+            if (p.IsActive)
+                row.Cells[0].Style.Font = Theme.SemiboldFont;
+        }
+        return profiles.Value.Count(p => p.NeedsAttention);
+    }
+
+    private void SetRules(FluentResults.Result<IReadOnlyList<FirewallRuleUsage>> rules)
+    {
+        _rules = rules.IsSuccess ? rules.Value : [];
+        _rulesStatus.Text = rules.IsFailed ? rules.Errors[0].Message : "";
+        FillRules();
     }
 
     private void FillDefender(FluentResults.Result<DefenderReport> result)
@@ -191,11 +194,7 @@ public class FirewallDefenderControl : UtilityControl
         Add(L.T("Behavior monitoring"), OnOff(d.BehaviorMonitor), d.BehaviorMonitor == false);
         Add(L.T("Tamper protection"), OnOff(d.TamperProtection));
         Add(L.T("Signature version"), d.SignatureVersion ?? NotReported);
-        Add(L.T("Signatures updated"),
-            d.SignatureUpdated is { } updated
-                ? updated.ToString("g") + (d.SignatureAgeDays is { } age ? " " + L.F("({0} day(s) old)", age) : "")
-                : NotReported,
-            d.SignatureAgeDays > 7);
+        Add(L.T("Signatures updated"), SignatureUpdated(d), d.SignatureAgeDays > 7);
         Add(L.T("Engine / product version"), $"{d.EngineVersion ?? "?"} / {d.ProductVersion ?? "?"}");
         Add(L.T("Last quick scan"), d.LastQuickScan?.ToString("g") ?? L.T("Never"));
         Add(L.T("Last full scan"), d.LastFullScan?.ToString("g") ?? L.T("Never"));
@@ -214,6 +213,15 @@ public class FirewallDefenderControl : UtilityControl
                     t.IsActive);
             }
         }
+    }
+
+    private static string SignatureUpdated(DefenderReport d)
+    {
+        if (d.SignatureUpdated is not { } updated)
+            return NotReported;
+        return d.SignatureAgeDays is { } age
+            ? updated.ToString("g") + " " + L.F("({0} day(s) old)", age)
+            : updated.ToString("g");
     }
 
     private void Add(string property, string value, bool attention = false)

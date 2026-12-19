@@ -29,9 +29,12 @@ public sealed record HardwareItem(string Component, string Value);
 [SupportedOSPlatform("windows")]
 public static class HardwareReport
 {
+    private const string CimNamespace = @"root\cimv2";
+    private const string ManufacturerColumn = "Manufacturer";
+
     public static Result<IReadOnlyList<DriverEntry>> GetDrivers()
     {
-        var rows = Wmi.Query(@"root\cimv2",
+        var rows = Wmi.Query(CimNamespace,
             "SELECT DeviceName, DeviceClass, DriverProviderName, DriverVersion, DriverDate, IsSigned, Signer, InfName FROM Win32_PnPSignedDriver",
             "DeviceName", "DeviceClass", "DriverProviderName", "DriverVersion", "DriverDate", "IsSigned", "Signer", "InfName");
         if (rows is null)
@@ -55,7 +58,7 @@ public static class HardwareReport
 
     public static Result<IReadOnlyList<ProblemDevice>> GetProblemDevices()
     {
-        var rows = Wmi.Query(@"root\cimv2",
+        var rows = Wmi.Query(CimNamespace,
             "SELECT Name, PNPClass, ConfigManagerErrorCode, DeviceID FROM Win32_PnPEntity WHERE ConfigManagerErrorCode <> 0",
             "Name", "PNPClass", "ConfigManagerErrorCode", "DeviceID");
         if (rows is null)
@@ -80,43 +83,66 @@ public static class HardwareReport
     /// Processor, memory, board, BIOS, graphics and disks. Parts WMI does not answer are left out.</summary>
     public static Result<IReadOnlyList<HardwareItem>> GetSummary()
     {
-        var system = Wmi.Query(@"root\cimv2", "SELECT Manufacturer, Model, TotalPhysicalMemory FROM Win32_ComputerSystem",
-            "Manufacturer", "Model", "TotalPhysicalMemory");
+        var system = Wmi.Query(CimNamespace, "SELECT Manufacturer, Model, TotalPhysicalMemory FROM Win32_ComputerSystem",
+            ManufacturerColumn, "Model", "TotalPhysicalMemory");
         if (system is null)
             return Result.Fail("Could not read the hardware summary from WMI (Win32_ComputerSystem).");
 
         var items = new List<HardwareItem>();
         foreach (var s in system)
             items.Add(new("Computer", Join(s[0], s[1])));
+        AddProcessors(items);
+        AddMemory(items, system.Count > 0 ? system[0][2] : null);
+        AddMotherboards(items);
+        AddBios(items);
+        AddGraphics(items);
+        AddDisks(items);
+        return items.Where(i => i.Value.Length > 0).ToList();
+    }
 
-        foreach (var cpu in Wmi.Query(@"root\cimv2", "SELECT Name, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed FROM Win32_Processor",
+    private static void AddProcessors(List<HardwareItem> items)
+    {
+        foreach (var cpu in Wmi.Query(CimNamespace, "SELECT Name, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed FROM Win32_Processor",
                      "Name", "NumberOfCores", "NumberOfLogicalProcessors", "MaxClockSpeed") ?? [])
             items.Add(new("Processor", Join(cpu[0], $"{cpu[1]}C/{cpu[2]}T", $"{cpu[3]} MHz")));
+    }
 
-        var modules = Wmi.Query(@"root\cimv2", "SELECT Capacity, Speed, Manufacturer, DeviceLocator FROM Win32_PhysicalMemory",
-            "Capacity", "Speed", "Manufacturer", "DeviceLocator") ?? [];
-        if (long.TryParse(system[0][2], out var totalMemory))
-            items.Add(new("Memory", ByteFormatter.FormatBytes(totalMemory)));
+    private static void AddMemory(List<HardwareItem> items, string? totalMemory)
+    {
+        var modules = Wmi.Query(CimNamespace, "SELECT Capacity, Speed, Manufacturer, DeviceLocator FROM Win32_PhysicalMemory",
+            "Capacity", "Speed", ManufacturerColumn, "DeviceLocator") ?? [];
+        if (long.TryParse(totalMemory, out var bytes))
+            items.Add(new("Memory", ByteFormatter.FormatBytes(bytes)));
         foreach (var m in modules)
         {
-            var size = long.TryParse(m[0], out var bytes) ? ByteFormatter.FormatBytes(bytes) : "?";
+            var size = long.TryParse(m[0], out var moduleBytes) ? ByteFormatter.FormatBytes(moduleBytes) : "?";
             items.Add(new("Memory module", Join(m[3], size, m[1] is { Length: > 0 } speed && speed != "0" ? $"{speed} MT/s" : null, m[2])));
         }
+    }
 
-        foreach (var board in Wmi.Query(@"root\cimv2", "SELECT Manufacturer, Product FROM Win32_BaseBoard", "Manufacturer", "Product") ?? [])
+    private static void AddMotherboards(List<HardwareItem> items)
+    {
+        foreach (var board in Wmi.Query(CimNamespace, "SELECT Manufacturer, Product FROM Win32_BaseBoard", ManufacturerColumn, "Product") ?? [])
             items.Add(new("Motherboard", Join(board[0], board[1])));
+    }
 
-        foreach (var bios in Wmi.Query(@"root\cimv2", "SELECT Manufacturer, SMBIOSBIOSVersion, ReleaseDate FROM Win32_BIOS",
-                     "Manufacturer", "SMBIOSBIOSVersion", "ReleaseDate") ?? [])
+    private static void AddBios(List<HardwareItem> items)
+    {
+        foreach (var bios in Wmi.Query(CimNamespace, "SELECT Manufacturer, SMBIOSBIOSVersion, ReleaseDate FROM Win32_BIOS",
+                     ManufacturerColumn, "SMBIOSBIOSVersion", "ReleaseDate") ?? [])
             items.Add(new("BIOS", Join(bios[0], bios[1], DefenderStatus.CimDate(bios[2])?.ToShortDateString())));
+    }
 
-        foreach (var gpu in Wmi.Query(@"root\cimv2", "SELECT Name, DriverVersion FROM Win32_VideoController", "Name", "DriverVersion") ?? [])
+    private static void AddGraphics(List<HardwareItem> items)
+    {
+        foreach (var gpu in Wmi.Query(CimNamespace, "SELECT Name, DriverVersion FROM Win32_VideoController", "Name", "DriverVersion") ?? [])
             items.Add(new("Graphics", Join(gpu[0], gpu[1])));
+    }
 
-        foreach (var disk in Wmi.Query(@"root\cimv2", "SELECT Model, Size, InterfaceType FROM Win32_DiskDrive", "Model", "Size", "InterfaceType") ?? [])
+    private static void AddDisks(List<HardwareItem> items)
+    {
+        foreach (var disk in Wmi.Query(CimNamespace, "SELECT Model, Size, InterfaceType FROM Win32_DiskDrive", "Model", "Size", "InterfaceType") ?? [])
             items.Add(new("Disk", Join(disk[0], long.TryParse(disk[1], out var size) ? ByteFormatter.FormatBytes(size) : null, disk[2])));
-
-        return items.Where(i => i.Value.Length > 0).ToList();
     }
 
     private static string Join(params string?[] parts) =>

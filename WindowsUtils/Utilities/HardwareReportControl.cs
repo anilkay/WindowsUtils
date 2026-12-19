@@ -8,6 +8,9 @@ namespace WindowsUtils.Utilities;
 // drivers, and devices with a problem (Device Manager's warning icon). Read-only.
 public class HardwareReportControl : UtilityControl
 {
+    private const string DeviceColumn = "Device";
+    private const string ClassColumn = "Class";
+
     private readonly RadioButton _summaryView = new() { Text = L.T("Battery and hardware"), AutoSize = true, Checked = true };
     private readonly RadioButton _driversView = new() { Text = L.T("Drivers"), AutoSize = true };
     private readonly RadioButton _problemsView = new() { Text = L.T("Problem devices"), AutoSize = true };
@@ -24,7 +27,7 @@ public class HardwareReportControl : UtilityControl
 
     public HardwareReportControl()
     {
-        foreach (var column in new[] { "Device", "Class", "Provider", "Version" })
+        foreach (var column in new[] { DeviceColumn, ClassColumn, "Provider", "Version" })
             _drivers.Columns.Add(column, typeof(string));
         _drivers.Columns.Add("Date", typeof(DateTime));
         foreach (var column in new[] { "Signed", "Signer", "Inf" })
@@ -72,8 +75,8 @@ public class HardwareReportControl : UtilityControl
 
         _driversGrid = CreateGrid();
         _driversGrid.AutoGenerateColumns = false;
-        AddBoundColumn(_driversGrid, "Device", L.T("Device")).FillWeight = 30;
-        AddBoundColumn(_driversGrid, "Class", L.T("Class")).AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells;
+        AddBoundColumn(_driversGrid, DeviceColumn, L.T(DeviceColumn)).FillWeight = 30;
+        AddBoundColumn(_driversGrid, ClassColumn, L.T(ClassColumn)).AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells;
         AddBoundColumn(_driversGrid, "Provider", L.T("Provider")).FillWeight = 16;
         AddBoundColumn(_driversGrid, "Version", L.T("Version")).AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells;
         var date = AddBoundColumn(_driversGrid, "Date", L.T("Date"));
@@ -90,8 +93,8 @@ public class HardwareReportControl : UtilityControl
         };
 
         _problemsGrid = CreateGrid();
-        _problemsGrid.Columns.Add("Device", L.T("Device"));
-        _problemsGrid.Columns.Add("Class", L.T("Class"));
+        _problemsGrid.Columns.Add(DeviceColumn, L.T(DeviceColumn));
+        _problemsGrid.Columns.Add(ClassColumn, L.T(ClassColumn));
         _problemsGrid.Columns.Add("Code", L.T("Code"));
         _problemsGrid.Columns.Add("Problem", L.T("Problem"));
         _problemsGrid.Columns.Add("Id", L.T("Device ID"));
@@ -132,8 +135,14 @@ public class HardwareReportControl : UtilityControl
 
     private void UpdateStatus()
     {
-        if (!_loading)
-            _statusLabel.Text = _summaryView.Checked ? _summaryStatus : _driversView.Checked ? _driversStatus : _problemsStatus;
+        if (_loading)
+            return;
+        if (_summaryView.Checked)
+            _statusLabel.Text = _summaryStatus;
+        else if (_driversView.Checked)
+            _statusLabel.Text = _driversStatus;
+        else
+            _statusLabel.Text = _problemsStatus;
     }
 
     private async Task LoadAsync()
@@ -147,36 +156,8 @@ public class HardwareReportControl : UtilityControl
                 (PowerInfo.Get(), HardwareReport.GetSummary(), HardwareReport.GetDrivers(), HardwareReport.GetProblemDevices()));
 
             FillSummary(power, hardware);
-
-            _drivers.BeginLoadData();
-            _drivers.Rows.Clear();
-            if (drivers.IsSuccess)
-            {
-                foreach (var d in drivers.Value)
-                {
-                    _drivers.Rows.Add(d.Device, L.V(d.DeviceClass), d.Provider, d.Version, d.Date is { } when ? when : DBNull.Value,
-                        d.IsSigned switch { true => L.T("Yes"), false => L.T("No"), null => "" }, d.Signer, d.InfName, d.IsSigned == false);
-                }
-            }
-            _drivers.EndLoadData();
-            _driversStatus = drivers.IsFailed
-                ? drivers.Errors[0].Message
-                : L.F("{0} driver(s), {1} unsigned.", drivers.Value.Count, drivers.Value.Count(d => d.IsSigned == false));
-            ApplyFilter();
-
-            _problemsGrid.Rows.Clear();
-            if (problems.IsSuccess)
-            {
-                foreach (var p in problems.Value)
-                    _problemsGrid.Rows.Add(p.Name, L.V(p.DeviceClass), p.ErrorCode, ProblemText(p), p.DeviceId);
-            }
-            _problemsStatus = problems.IsFailed
-                ? problems.Errors[0].Message
-                : problems.Value.Count == 0 ? L.T("No device has a problem.") : L.F("{0} device(s) with a problem.", problems.Value.Count);
-            _problemsView.Text = problems.IsSuccess && problems.Value.Count > 0
-                ? L.F("Problem devices ({0})", problems.Value.Count)
-                : L.T("Problem devices");
-            _problemsView.ForeColor = problems.IsSuccess && problems.Value.Count > 0 ? Theme.Danger : Theme.Text;
+            FillDrivers(drivers);
+            FillProblems(problems);
         }
         finally
         {
@@ -186,32 +167,80 @@ public class HardwareReportControl : UtilityControl
         }
     }
 
+    private void FillDrivers(FluentResults.Result<IReadOnlyList<DriverEntry>> drivers)
+    {
+        _drivers.BeginLoadData();
+        _drivers.Rows.Clear();
+        if (drivers.IsSuccess)
+        {
+            foreach (var d in drivers.Value)
+            {
+                _drivers.Rows.Add(d.Device, L.V(d.DeviceClass), d.Provider, d.Version, d.Date is { } when ? when : DBNull.Value,
+                    d.IsSigned switch { true => L.T("Yes"), false => L.T("No"), null => "" }, d.Signer, d.InfName, d.IsSigned == false);
+            }
+        }
+        _drivers.EndLoadData();
+        _driversStatus = drivers.IsFailed
+            ? drivers.Errors[0].Message
+            : L.F("{0} driver(s), {1} unsigned.", drivers.Value.Count, drivers.Value.Count(d => d.IsSigned == false));
+        ApplyFilter();
+    }
+
+    private void FillProblems(FluentResults.Result<IReadOnlyList<ProblemDevice>> problems)
+    {
+        _problemsGrid.Rows.Clear();
+        var hasProblems = problems.IsSuccess && problems.Value.Count > 0;
+        if (hasProblems)
+        {
+            foreach (var p in problems.Value)
+                _problemsGrid.Rows.Add(p.Name, L.V(p.DeviceClass), p.ErrorCode, ProblemText(p), p.DeviceId);
+        }
+        if (problems.IsFailed)
+            _problemsStatus = problems.Errors[0].Message;
+        else if (hasProblems)
+            _problemsStatus = L.F("{0} device(s) with a problem.", problems.Value.Count);
+        else
+            _problemsStatus = L.T("No device has a problem.");
+        _problemsView.Text = hasProblems ? L.F("Problem devices ({0})", problems.Value.Count) : L.T("Problem devices");
+        _problemsView.ForeColor = hasProblems ? Theme.Danger : Theme.Text;
+    }
+
     private static string ProblemText(ProblemDevice p) =>
         p.Problem.StartsWith("Problem code ", StringComparison.Ordinal) ? L.F("Problem code {0}", p.ErrorCode) : L.V(p.Problem);
 
     private void FillSummary(PowerReport power, FluentResults.Result<IReadOnlyList<HardwareItem>> hardware)
     {
         _summaryGrid.Rows.Clear();
+        FillBattery(power);
+        FillHardware(power, hardware);
+    }
+
+    private void FillBattery(PowerReport power)
+    {
         Heading(L.T("Battery"));
         if (!power.HasBattery)
         {
             Add(L.T("Battery"), L.T("No battery detected (desktop, server or virtual machine)."));
+            return;
         }
-        else
-        {
-            Add(L.T("Power source"), L.V(power.PowerSource));
-            Add(L.T("Charge"), (power.ChargePercent is { } percent ? $"{percent}%, " : "") + L.V(power.ChargeState));
-            foreach (var b in power.Batteries)
-            {
-                Add(L.T("Battery"), b.Name + (b.Manufacturer is null ? "" : $" ({b.Manufacturer})") + (b.Chemistry is null ? "" : $", {L.V(b.Chemistry)}"));
-                Add(L.T("Design capacity"), b.DesignCapacity is { } design ? $"{design:N0} mWh" : NotReported);
-                Add(L.T("Full charge capacity"), b.FullChargeCapacity is { } full ? $"{full:N0} mWh" : NotReported);
-                Add(L.T("Health"), b.HealthPercent is { } health ? $"{health:0.#}%" : NotReported, b.HealthPercent < 60);
-                Add(L.T("Cycle count"), b.CycleCount?.ToString("N0") ?? NotReported);
-                Add(L.T("State"), b.State is null ? NotReported : L.V(b.State));
-            }
-        }
+        Add(L.T("Power source"), L.V(power.PowerSource));
+        Add(L.T("Charge"), (power.ChargePercent is { } percent ? $"{percent}%, " : "") + L.V(power.ChargeState));
+        foreach (var b in power.Batteries)
+            AddBattery(b);
+    }
 
+    private void AddBattery(BatteryDetails b)
+    {
+        Add(L.T("Battery"), b.Name + (b.Manufacturer is null ? "" : $" ({b.Manufacturer})") + (b.Chemistry is null ? "" : $", {L.V(b.Chemistry)}"));
+        Add(L.T("Design capacity"), b.DesignCapacity is { } design ? $"{design:N0} mWh" : NotReported);
+        Add(L.T("Full charge capacity"), b.FullChargeCapacity is { } full ? $"{full:N0} mWh" : NotReported);
+        Add(L.T("Health"), b.HealthPercent is { } health ? $"{health:0.#}%" : NotReported, b.HealthPercent < 60);
+        Add(L.T("Cycle count"), b.CycleCount?.ToString("N0") ?? NotReported);
+        Add(L.T("State"), b.State is null ? NotReported : L.V(b.State));
+    }
+
+    private void FillHardware(PowerReport power, FluentResults.Result<IReadOnlyList<HardwareItem>> hardware)
+    {
         Heading(L.T("Hardware"));
         if (hardware.IsFailed)
         {
