@@ -28,6 +28,9 @@ WindowsUtils.Core/       # class library (net11.0, no WinForms): reusable logic
 ├── Net/NetworkInfo.cs    # network adapters + ping
 ├── Net/TcpTraceroute.cs  # TCP traceroute: TTL-stepped SYN probes + ICMP hop mapping (needs admin)
 ├── Net/FirewallRules.cs  # enabled inbound allow rules with TCP/UDP ports via HNetCfg.FwPolicy2 COM (read-only)
+├── Net/OpenPorts.cs      # TCP/UDP listeners + connections with owning PID (iphlpapi GetExtendedTcp/UdpTable, IPv4+IPv6, read as raw bytes); returns Result
+├── Net/SchannelProtocols.cs # SSL 3.0/TLS 1.0-1.3 client+server state from SCHANNEL\Protocols registry keys, else the OS-build default (read-only); returns Result
+├── Net/TlsProbe.cs      # TLS handshake with host:port (SslStream, OS protocol defaults, no revocation check): version, cipher suite, certificate + chain; host validated, returns Result
 ├── Logging/FileLoggerProvider.cs # ILoggerProvider writing to a daily rolling file under %AppData%\WindowsUtils\logs
 ├── Logging/AppLog.cs     # process-wide logger factory accessor (AppLog.Logger<T>()) + log directory
 ├── SystemInfo/InstalledPrograms.cs # installed programs from the Uninstall keys (HKLM 64/32-bit + HKCU), read-only
@@ -42,6 +45,9 @@ WindowsUtils.Core/       # class library (net11.0, no WinForms): reusable logic
 ├── SystemInfo/WslDetector.cs # WSL status from HKCU\...\Lxss: default version, distro names/versions, WSL2 kernel/package presence
 ├── SystemInfo/PowerReport.cs # battery (GetSystemPowerStatus + WMI root\wmi capacity/health/cycles) and active power plan (powrprof), read-only
 ├── SystemInfo/Wmi.cs     # read-only WQL query helper over the WbemScripting COM object (no System.Management package)
+├── SystemInfo/WindowsUpdateHistory.cs # Windows Update history via Microsoft.Update.Session COM (QueryHistory); returns Result
+├── SystemInfo/EventLogSummary.cs # System + Application critical/error/warning events grouped by source via wevtapi (EvtQuery/EvtRender XML/EvtFormatMessage); returns Result
+├── SystemInfo/DiskHealth.cs # physical disk health: MSFT_PhysicalDisk + MSFT_StorageReliabilityCounter (Storage WMI) + SMART FailurePredictStatus; counters need admin; returns Result
 ├── SystemInfo/WindowsFeatures.cs # optional Windows features (Telnet, IIS, SMB1, Hyper-V, WSL, ...) via WMI COM, read-only
 └── SystemInfo/NetFrameworkDetector.cs # installed .NET Framework: NDP\v4\Full Release DWORD (4.5-4.8.1) + legacy v3.5/v3.0/v2.0/v1.1 keys
 WindowsUtils.AI/         # class library (net11.0, no WinForms): AI chat logic
@@ -58,12 +64,17 @@ WindowsUtils/            # WinForms app (net11.0-windows), references Core
 ├── Program.cs            # entry point, launches MainForm
 ├── MainForm.cs           # shell: owner-drawn sidebar nav + page header + content panel
 ├── Theme.cs              # Windows 11 style colors/fonts, light/dark, accent, button/grid styling
+├── Localization/
+│   ├── L.cs              # L.T(text) / L.F(format, args) / L.V(coreValue): UI text lookup, the English text is the key
+│   ├── LanguageSettings.cs # saved UI language (%AppData%\WindowsUtils\settings.json), applied at startup; returns Result
+│   ├── Strings.resx      # neutral (English), intentionally empty
+│   └── Strings.tr.resx   # Turkish translations
 └── Utilities/
     ├── UtilityControl.cs # abstract base for all utility screens (shared helpers)
     └── *Control.cs       # one self-contained UserControl per utility
 ```
 
-Current utilities: System Information, Disk Info, Network Info, TCP Traceroute, Firewall Ports, File Hash Calculator, Environment Variables, Battery and Power, Installed Programs, Startup Programs, Local Users, Folder Size Analyzer, Largest Files, Duplicate Files, Temp Cleaner, Build Cleaner, AI Chat. (Process Manager existed but was removed — do not re-add unless asked.)
+Current utilities: System Information, Update History, Event Log Summary, Disk Info, Disk Health, Network Info, TCP Traceroute, Firewall Ports, Open Ports, TLS Settings, File Hash Calculator, Environment Variables, Battery and Power, Installed Programs, Startup Programs, Local Users, Folder Size Analyzer, Largest Files, Duplicate Files, Temp Cleaner, Build Cleaner, AI Chat. (Process Manager existed but was removed — do not re-add unless asked.)
 
 ## Conventions
 
@@ -71,11 +82,19 @@ Current utilities: System Information, Disk Info, Network Info, TCP Traceroute, 
 - **Navigation**: `MainForm.Utilities` is a `(string Name, string Icon, string Description, Func<UserControl> Factory)[]` tuple array (`Icon` is a Segoe Fluent Icons glyph such as `"\uE770"`; `Description` is shown under the page title). Controls are created lazily on first navigation, styled with `Theme.Apply`, and cached (state survives tab switches).
 - **Theming**: `Theme.cs` holds the Windows 11 style palette (light/dark follows Windows via `Application.SetColorMode(SystemColorMode.System)`, accent from the Windows accent color) and fonts. Use `Theme.*` colors instead of `SystemColors`/named colors; mark a screen's main action button with `.AsAccent()`. Buttons are owner-painted by `Theme.Apply`, grids by `CreateGrid()`.
 - **Docking order**: WinForms docks controls in reverse z-order. Add the `Dock=Fill` control **first**, then `Top`/`Bottom` panels, so panels dock correctly.
+- **P/Invoke must be arm64-safe**: use `IntPtr`/`int`/`uint` parameters and avoid `[StructLayout]` structs whose size or packing could differ between x64 and arm64. Read native tables as bytes at documented offsets (`OpenPorts`) or ask for XML/strings (`EventLogSummary`). Prefer COM/WMI (`Wmi.Query`) when Windows offers it.
 - **Reusable logic goes to Core**: UI-agnostic code (hashing, formatting, scanning) lives in `WindowsUtils.Core` (`net11.0`, no WinForms references) so console apps/services can reuse it. The WinForms project holds UI only.
 - **AI logic goes to WindowsUtils.AI**: agent setup, session/streaming, tools, settings and credential storage live there. `ChatControl` is a thin UI shell that only calls `ChatSession` / `ChatSettingsStore` / `CredentialStore`.
 - **Every screen is also an AI tool**: whatever a utility screen can show must also be available to AI Chat as a tool in `PcTools` (registered in `PcTools.CreateTools()`). Tools call the same Core logic as the screen, are read-only (no delete, write or registry changes; destructive actions stay in the UI behind a confirmation), pass model-chosen paths through `ResolveDirectory` / `ToLocalPath`, and cap their output. Long scans take a `CancellationToken` parameter (AIFunctionFactory binds it and hides it from the model).
 - **Tools that return private data need the user's permission**: tools that return file contents or environment variable values (`ReadTextFile`, `GetEnvironmentVariable`) are registered as `new ApprovalRequiredAIFunction(...)`. `ChatSession.StreamResponseAsync` stops before running them and asks its `approveToolCall` callback (`ChatControl` shows a Yes/No box, default No, naming the file or variable and the endpoint host); without a callback they are declined. Listing tools (names, sizes) run without asking.
 - **MCP server**: `PcTools.CreateTools()` is the single tool list (function + `NeedsApproval`/`OpenWorld` flags) used by both the chat agent and `McpServerHost` (started/stopped by a button on the AI Chat screen). The MCP path keeps the same approval rule via a gate that asks the `approveToolCall` callback (declines without one) and exposes the agent itself as `ask_windows_utils_agent` (`ChatSession.StreamResponseAsync` with one-shot sessions). It binds loopback only (`http://localhost:5199/mcp`, no silent port fallback), requires a per-start bearer token (`McpServerHost.Token`, shown with a ready `mcp.json` snippet — reconfigure clients after each restart), rejects browser requests whose `Host`/`Origin` is not the server's own loopback origin (403, DNS-rebinding guard), uses the streamable HTTP transport, and needs the ASP.NET Core runtime (comes with the SDK; machines with only the Desktop Runtime can't start the app). Tools are annotated `ReadOnly` + non-`Destructive`; the network tools and the agent are `OpenWorld`.
+
+## Localization (Turkish + English)
+
+- **Every user-visible UI string goes through `L`** (`WindowsUtils/Localization/L.cs`): `L.T("Refresh")` for plain text, `L.F("{0} programs, {1} reported size.", count, size)` instead of `$"..."` interpolation (keep whole sentences in one format string so word order can change), and `L.V(value)` for English values that come from Core (states, health, operation names; stored as `value:<English>` entries). The key is the English text, so a missing translation just shows English.
+- **Add the Turkish text** to `Localization/Strings.tr.resx` for each new key (keep `{0}`/`{1:N0}` placeholders), then run `pwsh tools/Check-Translations.ps1`; it lists keys without a translation. Resource names are case-insensitive: two keys that differ only in case break the build with MSB3568.
+- **Language**: `LanguageSettings.Apply()` (in `Program.Main`) sets `CultureInfo.DefaultThreadCurrentUICulture` from the picker at the bottom of the sidebar, or leaves the Windows display language. Only the UI culture changes; dates and numbers keep the Windows regional format. A change asks to restart the app.
+- **Not translated on purpose**: AI Chat tool output (`PcTools`), the MCP server, the `wutils` CLI, Core `Result` error messages and log messages stay English: the model reads tool text, scripts parse CLI output, and logs are for us.
 
 ## Error handling: Railway Oriented Programming
 
@@ -92,7 +111,7 @@ Current utilities: System Information, Disk Info, Network Info, TCP Traceroute, 
 
 1. Create `Utilities/MyToolControl.cs : UtilityControl`, build UI in the constructor.
 2. Add one line to `MainForm.Utilities`: `("My Tool", "\uE90F", "One-line description.", () => new MyToolControl()),`
-3. Expose the same capability to AI Chat: add a read-only `[Description]` method to `PcTools` and one line in `PcTools.CreateTools()` (set `NeedsApproval` if it returns file contents, secrets or similar private data). Chat and the MCP server both pick it up automatically. Write the method as a railway: `=> Run(() => RequireDirectory(dir).Bind(...).Map(Format))`; no `try`/`catch` of its own.
+3. Expose the same capability to AI Chat: add a read-only `[Description]` method to `PcTools` and one line in `PcTools.CreateTools()` (set `NeedsApproval` if it returns file contents, secrets or similar private data). Chat and the MCP server both pick it up automatically; also add a `wutils` subcommand for it in `WindowsUtils.Cli/Program.cs`. Write the method as a railway: `=> Run(() => RequireDirectory(dir).Bind(...).Map(Format))`; no `try`/`catch` of its own.
 4. If the Core logic can fail in an expected way, give it a `Result`/`Result<T>` return (see below).
 
 ## Gotchas (learned the hard way)

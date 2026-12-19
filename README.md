@@ -22,10 +22,14 @@ New releases are built by GitHub Actions whenever a `v*` tag is pushed. To cut o
 | Utility | What it does |
 | --- | --- |
 | **System Information** | OS, CPU, RAM usage, uptime, screen resolution, PowerShell versions, WSL2 |
+| **Update History** | Windows Update history with KB numbers; failed installs highlighted with their error code |
+| **Event Log Summary** | Recent critical/error/warning events in the System and Application logs, grouped by source with the latest message |
 | **Disk Info** | All drives with total/free space; highlights drives under 10% free |
+| **Disk Health** | Physical disk health status, SMART failure prediction and reliability counters (temperature, wear, power-on hours, uncorrected errors; counters need Administrator) |
 | **Network Info** | Adapters, IPs, MAC addresses + built-in ping tool |
 | **TCP Traceroute** | Trace the network path to a host over TCP, hop by hop (needs Administrator) |
 | **Firewall Ports** | TCP/UDP ports opened by enabled inbound Windows Firewall rules |
+| **Open Ports** | Listening TCP/UDP ports and active connections with the owning process, like `netstat -ano` |
 | **File Hash Calculator** | MD5 / SHA-1 / SHA-256 / SHA-512 with hash verification |
 | **Environment Variables** | Browse User / Machine / Process variables |
 | **Battery and Power** | Charge, charging state, battery health (full vs design capacity), cycle count and the active power plan |
@@ -37,6 +41,10 @@ New releases are built by GitHub Actions whenever a `v*` tag is pushed. To cut o
 | **Temp Cleaner** | Sizes of temp, browser/thumbnail cache, error report and crash dump folders; cleans the ones you tick after a confirmation (files older than 24 h only) |
 | **Build Cleaner** | Finds `bin` and `obj` folders next to .NET project files under your repos (default `%USERPROFILE%\source\repos`); deletes the ones you tick after a confirmation |
 | **AI Chat** | Chat with an AI agent that can inspect this PC via read-only tools (needs an API key) |
+
+## Language
+
+The app is in English and Turkish. It follows the Windows display language by default; pick another one at the bottom of the sidebar (the app restarts to apply it). AI Chat tool output and the `wutils` CLI stay English.
 
 ## Requirements
 

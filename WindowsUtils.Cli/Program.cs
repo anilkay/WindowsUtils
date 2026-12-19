@@ -51,6 +51,36 @@ static class Program
         new("firewall", [], "firewall", "Enabled inbound firewall ports.",
             (_, _) => Ok(PcTools.GetFirewallPorts())),
 
+        new("ports", ["netstat"], "ports [--all] [filter] [n]", "Open ports with owning process; --all adds connections.",
+            (a, _) =>
+            {
+                var all = a.Any(x => x.Equals("--all", StringComparison.OrdinalIgnoreCase));
+                var rest = a.Where(x => !x.Equals("--all", StringComparison.OrdinalIgnoreCase)).ToArray();
+                return Respond(OptionalInt(rest, 1, "count", 100)
+                    .Map(n => PcTools.GetOpenPorts(!all, rest.Length > 0 ? rest[0] : "", n)));
+            }),
+
+        new("updates", ["wu"], "updates [n] [--failed]", "Windows Update history, newest first.",
+            (a, _) =>
+            {
+                var failed = a.Any(x => x.Equals("--failed", StringComparison.OrdinalIgnoreCase));
+                var rest = a.Where(x => !x.Equals("--failed", StringComparison.OrdinalIgnoreCase)).ToArray();
+                return Respond(OptionalInt(rest, 0, "count", 30).Map(n => PcTools.GetWindowsUpdateHistory(n, failed)));
+            }),
+
+        new("events", ["eventlog"], "events [hours] [--errors] [n]", "Recent errors/warnings in the event logs, by source.",
+            (a, ct) =>
+            {
+                var errorsOnly = a.Any(x => x.Equals("--errors", StringComparison.OrdinalIgnoreCase));
+                var rest = a.Where(x => !x.Equals("--errors", StringComparison.OrdinalIgnoreCase)).ToArray();
+                return Respond(OptionalInt(rest, 0, "hours", 24)
+                    .Bind(hours => OptionalInt(rest, 1, "count", 30)
+                        .Map(n => PcTools.GetEventLogSummary(hours, !errorsOnly, n, ct))));
+            }),
+
+        new("diskhealth", ["smart"], "diskhealth", "Physical disk health and SMART counters (counters need admin).",
+            (_, _) => Ok(PcTools.GetDiskHealth())),
+
         new("ping", [], "ping <host> [n]", "Ping a host (ICMP echo).",
             async (a, ct) =>
             {
@@ -94,6 +124,20 @@ static class Program
                 if (limits.IsFailed)
                     return Error(limits.Errors[0].Message);
                 return Print(await PcTools.TraceTcpRoute(args[0], limits.Value.Port, limits.Value.Hops, resolveNames, timeoutMs, ct));
+            }),
+
+        new("tls", ["schannel"], "tls", "SSL/TLS versions enabled in Windows Schannel (client and server).",
+            (_, _) => Ok(PcTools.GetTlsProtocolSettings())),
+
+        new("tlscheck", ["cert"], "tlscheck <host> [port]", "TLS version, cipher suite and certificate chain of a server.",
+            async (a, ct) =>
+            {
+                if (a.Length == 0)
+                    return Error("Missing host.", "tlscheck <host> [port]");
+                var port = OptionalInt(a, 1, "port", 443);
+                if (port.IsFailed)
+                    return Error(port.Errors[0].Message);
+                return Print(await PcTools.CheckTlsEndpoint(a[0], port.Value, ct));
             }),
 
         new("programs", ["apps"], "programs [name|size|date] [n] [filter]", "Installed programs, sortable by name, size or date.",

@@ -1,5 +1,6 @@
 using System.Data;
 using WindowsUtils.Core.SystemInfo;
+using WindowsUtils.Localization;
 
 namespace WindowsUtils.Utilities;
 
@@ -7,8 +8,8 @@ public class InstalledProgramsControl : UtilityControl
 {
     private readonly DataGridView _grid;
     private readonly DataTable _table = new();
-    private readonly TextBox _filterBox = new() { PlaceholderText = "Filter by name or publisher...", Width = 260 };
-    private readonly Button _refreshButton = new() { Text = "Refresh", AutoSize = true };
+    private readonly TextBox _filterBox = new() { PlaceholderText = L.T("Filter by name or publisher..."), Width = 260 };
+    private readonly Button _refreshButton = new() { Text = L.T("Refresh"), AutoSize = true };
     private readonly Label _statusLabel = new();
 
     public InstalledProgramsControl()
@@ -22,39 +23,24 @@ public class InstalledProgramsControl : UtilityControl
         _table.Columns.Add("Scope", typeof(string));
         _table.Columns.Add("Location", typeof(string));
 
-        var topPanel = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            Height = 46,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            Padding = new Padding(4),
-        };
-
-        _refreshButton.Margin = new Padding(4, 6, 4, 4);
-        _filterBox.Margin = new Padding(4, 8, 4, 4);
-        _statusLabel.AutoSize = true;
-        _statusLabel.Margin = new Padding(12, 12, 4, 4);
 
         _refreshButton.Click += async (_, _) => await LoadAsync();
         _filterBox.TextChanged += (_, _) => ApplyFilter();
 
-        topPanel.Controls.Add(_refreshButton.AsAccent());
-        topPanel.Controls.Add(_filterBox);
-        topPanel.Controls.Add(_statusLabel);
+        var topPanel = CreateToolbar(_refreshButton.AsAccent(), _filterBox, _statusLabel);
 
         _grid = CreateGrid();
         _grid.AutoGenerateColumns = false;
-        AddBoundColumn(_grid, "Name", "Name").FillWeight = 50;
-        AddBoundColumn(_grid, "Version", "Version").FillWeight = 22;
-        AddBoundColumn(_grid, "Publisher", "Publisher").FillWeight = 28;
+        AddBoundColumn(_grid, "Name", L.T("Name")).FillWeight = 50;
+        AddBoundColumn(_grid, "Version", L.T("Version")).FillWeight = 22;
+        AddBoundColumn(_grid, "Publisher", L.T("Publisher")).FillWeight = 28;
         // Short values: sized to their content so they are never cut off; Name and Publisher share the rest.
-        AddBoundColumn(_grid, "Size", "Size").AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells;
-        var installed = AddBoundColumn(_grid, "Installed", "Installed");
+        AddBoundColumn(_grid, "Size", L.T("Size")).AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells;
+        var installed = AddBoundColumn(_grid, "Installed", L.T("Installed"));
         installed.AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells;
         installed.DefaultCellStyle.Format = "d";
-        AddBoundColumn(_grid, "Scope", "Scope").AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells;
-        AddBoundColumn(_grid, "Location", "Location").Visible = false;
+        AddBoundColumn(_grid, "Scope", L.T("Scope")).AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells;
+        AddBoundColumn(_grid, "Location", L.T("Location")).Visible = false;
         _grid.DataSource = _table;
         _grid.CellFormatting += (_, e) =>
         {
@@ -70,29 +56,14 @@ public class InstalledProgramsControl : UtilityControl
                 e.ToolTipText = location;
         };
 
-        var note = new Label
-        {
-            Dock = DockStyle.Bottom,
-            Height = 26,
-            Text = "Read-only (registry Uninstall keys). Click a header to sort. Blank size/date: not recorded by the installer.",
-            TextAlign = ContentAlignment.MiddleLeft,
-            Padding = new Padding(6, 0, 0, 0),
-        };
-
-        Controls.Add(_grid);
-        Controls.Add(note);
-        Controls.Add(topPanel);
+        AddScreenLayout(_grid, CreateNote(L.T("Read-only (registry Uninstall keys). Click a header to sort. Blank size/date: not recorded by the installer.")), topPanel);
 
         _ = LoadAsync();
     }
 
-    private async Task LoadAsync()
-    {
-        _refreshButton.Enabled = false;
-        _statusLabel.Text = "Reading installed programs...";
-        try
+    private Task LoadAsync() =>
+        LoadIntoAsync(_refreshButton, _statusLabel, L.T("Reading installed programs..."), () => FluentResults.Result.Ok(InstalledPrograms.Get()), programs =>
         {
-            var programs = await Task.Run(InstalledPrograms.Get);
             _table.BeginLoadData();
             _table.Rows.Clear();
             foreach (var p in programs)
@@ -102,25 +73,12 @@ public class InstalledProgramsControl : UtilityControl
             }
             _table.EndLoadData();
             ApplyFilter();
-            _statusLabel.Text = $"{programs.Count} programs, {FormatBytes(programs.Sum(p => p.SizeBytes ?? 0))} reported size.";
-        }
-        catch (Exception ex)
-        {
-            _statusLabel.Text = $"Error: {ex.GetBaseException().Message}";
-        }
-        finally
-        {
-            _refreshButton.Enabled = true;
-        }
-    }
+            _statusLabel.Text = L.F("{0} programs, {1} reported size.", programs.Count, FormatBytes(programs.Sum(p => p.SizeBytes ?? 0)));
+        });
 
     private void ApplyFilter()
     {
-        var filter = _filterBox.Text.Trim()
-            .Replace("[", "[[]")
-            .Replace("%", "[%]")
-            .Replace("*", "[*]")
-            .Replace("'", "''");
+        var filter = EscapeLike(_filterBox.Text);
         _table.DefaultView.RowFilter = filter.Length == 0
             ? ""
             : $"Name LIKE '%{filter}%' OR Publisher LIKE '%{filter}%'";
