@@ -140,6 +140,36 @@ static class Program
                 return Print(await PcTools.CheckTlsEndpoint(a[0], port.Value, ct));
             }),
 
+        new("services", ["svc"], "services [--suspicious] [--running] [filter] [n]", "Windows services with signature check; flags suspicious ones.",
+            (a, ct) =>
+            {
+                var (flags, rest) = SplitFlags(a, "--suspicious", "--running");
+                return Respond(OptionalInt(rest, 1, "count", 60)
+                    .Map(n => PcTools.GetServices(flags[0], flags[1], rest.Length > 0 ? rest[0] : "", n, ct)));
+            }),
+
+        new("tasks", ["schtasks"], "tasks [--suspicious] [--all] [filter] [n]", "Scheduled tasks with signature check; --all adds built-in Microsoft tasks.",
+            (a, ct) =>
+            {
+                var (flags, rest) = SplitFlags(a, "--suspicious", "--all");
+                return Respond(OptionalInt(rest, 1, "count", 60)
+                    .Map(n => PcTools.GetScheduledTasks(flags[0], flags[1], rest.Length > 0 ? rest[0] : "", n, ct)));
+            }),
+
+        new("defender", ["security"], "defender", "Firewall profiles, Microsoft Defender status and inbound rules in use.",
+            (_, _) => Ok(PcTools.GetFirewallAndDefenderStatus())),
+
+        new("drivers", [], "drivers [--unsigned] [filter] [n]", "Problem devices and installed device drivers.",
+            (a, _) =>
+            {
+                var (flags, rest) = SplitFlags(a, "--unsigned");
+                return Respond(OptionalInt(rest, 1, "count", 60)
+                    .Map(n => PcTools.GetDeviceDrivers(rest.Length > 0 ? rest[0] : "", flags[0], n)));
+            }),
+
+        new("hardware", ["hw"], "hardware", "Computer, processor, memory, board, BIOS, graphics and disks.",
+            (_, _) => Ok(PcTools.GetHardwareSummary())),
+
         new("programs", ["apps"], "programs [name|size|date] [n] [filter]", "Installed programs, sortable by name, size or date.",
             (a, _) => Respond(OptionalInt(a, 1, "count", 50)
                 .Map(n => PcTools.GetInstalledPrograms(a.Length > 0 ? a[0] : "name", a.Length > 2 ? a[2] : "", n)))),
@@ -225,6 +255,11 @@ static class Program
                 ? Fail("Missing file or expected hash.", "verify <file> <hash>")
                 : Ok(PcTools.VerifyFileHash(a[0], a[1]))),
     ];
+
+    // Pulls boolean --flags out of the arguments (case-insensitive); the rest stay positional.
+    private static (bool[] Flags, string[] Positional) SplitFlags(string[] args, params string[] names) =>
+        (names.Select(n => args.Any(a => a.Equals(n, StringComparison.OrdinalIgnoreCase))).ToArray(),
+         args.Where(a => !names.Any(n => a.Equals(n, StringComparison.OrdinalIgnoreCase))).ToArray());
 
     static async Task<int> Main(string[] args)
     {

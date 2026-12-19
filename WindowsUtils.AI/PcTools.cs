@@ -11,6 +11,7 @@ using WindowsUtils.Core;
 using WindowsUtils.Core.Hashing;
 using WindowsUtils.Core.IO;
 using WindowsUtils.Core.Net;
+using WindowsUtils.Core.Security;
 using WindowsUtils.Core.SystemInfo;
 
 namespace WindowsUtils.AI;
@@ -76,6 +77,11 @@ public static class PcTools
         new(CreateFunction(new Func<int, bool, int, CancellationToken, string>(GetEventLogSummary)), false),
         new(CreateFunction(new Func<string>(GetDiskHealth)), false),
         new(CreateFunction(new Func<string>(GetTlsProtocolSettings)), false),
+        new(CreateFunction(new Func<bool, bool, string, int, CancellationToken, string>(GetServices)), false),
+        new(CreateFunction(new Func<bool, bool, string, int, CancellationToken, string>(GetScheduledTasks)), false),
+        new(CreateFunction(new Func<string>(GetFirewallAndDefenderStatus)), false),
+        new(CreateFunction(new Func<string, bool, int, string>(GetDeviceDrivers)), false),
+        new(CreateFunction(new Func<string>(GetHardwareSummary)), false),
         // Outbound network calls deserve the same gate as private-data reads: the host name is
         // resolved via DNS, so embedded data (e.g. exfiltrated from an approved file) reaches the
         // attacker's own server, and traceroute probes inner networks. Reads of file contents and
@@ -590,6 +596,214 @@ public static class PcTools
         return Lines(hops.Select(h =>
             $"{h.Ttl,2}  {(h.Address ?? "*"),-15} {(h.HostName ?? ""),-30} {FormatRtt(h.Rtt1Ms),-8} {FormatRtt(h.Rtt2Ms),-8} {FormatRtt(h.Rtt3Ms),-8} {h.Note ?? ""}".TrimEnd()));
     }
+
+    [Description("Lists Windows services: name, display name, state (Running/Stopped), start type, account, the file that "
+        + "runs (the service DLL for svchost services) and its Authenticode signature. Flags suspicious services: unsigned "
+        + "or invalid signature, file not found, running from a user-writable folder, or an unquoted path with spaces. "
+        + "Checking signatures takes a few seconds. Read-only.")]
+    public static string GetServices(
+        [Description("Only services with a warning (unsigned, missing file, user folder, unquoted path).")] bool suspiciousOnly = false,
+        [Description("Only running services.")] bool runningOnly = false,
+        [Description("Optional filter: matches service name, display name, account or path. Empty for all.")] string filter = "",
+        [Description("Maximum services to return (1-300).")] int maxResults = 60,
+        CancellationToken cancellationToken = default) => Run(() =>
+        OperatingSystem.IsWindows()
+            ? WindowsServices.Get(cancellationToken)
+                .Map(services => DescribeServices(services, suspiciousOnly, runningOnly, (filter ?? "").Trim(), Math.Clamp(maxResults, 1, 300)))
+            : NotOnWindows("Windows services"));
+
+    private static string DescribeServices(IReadOnlyList<ServiceEntry> services, bool suspiciousOnly, bool runningOnly, string filter, int max)
+    {
+        var rows = services
+            .Where(s => !suspiciousOnly || s.IsSuspicious)
+            .Where(s => !runningOnly || s.State == "Running")
+            .Where(s => filter.Length == 0
+                || s.Name.Contains(filter, StringComparison.OrdinalIgnoreCase)
+                || s.DisplayName.Contains(filter, StringComparison.OrdinalIgnoreCase)
+                || s.Account.Contains(filter, StringComparison.OrdinalIgnoreCase)
+                || s.CommandLine.Contains(filter, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(s => s.IsSuspicious)
+            .ToList();
+        var header = $"{services.Count} services, {services.Count(s => s.State == "Running")} running, "
+            + $"{services.Count(s => s.IsSuspicious)} with warnings. Showing {Math.Min(rows.Count, max)} of {rows.Count} matching:";
+        if (rows.Count == 0)
+            return header + Environment.NewLine + "(no matching services)";
+        var more = rows.Count > max ? $"{Environment.NewLine}... {rows.Count - max} more" : "";
+        return header + Environment.NewLine + Lines(rows.Take(max).Select(s =>
+            $"{s.DisplayName} ({s.Name}): {s.State}, {s.StartMode}, as {OrDefault(s.Account, "?")}; "
+            + $"{s.ExecutablePath ?? OrDefault(s.CommandLine, "(no path)")} [{DescribeSignature(s.Signature)}]"
+            + (s.IsSuspicious ? $" WARNING: {string.Join("; ", s.Warnings)}" : ""))) + more;
+    }
+
+    [Description("Lists scheduled tasks (Task Scheduler, all folders incl. hidden tasks): path, state, triggers, last and "
+        + "next run, last result, run-as account, the command it runs and its Authenticode signature. Flags suspicious tasks: "
+        + "unsigned or missing program, user-writable folder, encoded or downloading command lines. Some folders need "
+        + "Administrator. Read-only.")]
+    public static string GetScheduledTasks(
+        [Description("Only tasks with a warning.")] bool suspiciousOnly = false,
+        [Description("Also include the built-in tasks under \\Microsoft\\ (hundreds of them).")] bool includeMicrosoftTasks = false,
+        [Description("Optional filter: matches task path, command or author. Empty for all.")] string filter = "",
+        [Description("Maximum tasks to return (1-300).")] int maxResults = 60,
+        CancellationToken cancellationToken = default) => Run(() =>
+        OperatingSystem.IsWindows()
+            ? ScheduledTasks.Get(cancellationToken)
+                .Map(list => DescribeTasks(list, suspiciousOnly, includeMicrosoftTasks, (filter ?? "").Trim(), Math.Clamp(maxResults, 1, 300)))
+            : NotOnWindows("Task Scheduler"));
+
+    private static string DescribeTasks(ScheduledTaskList list, bool suspiciousOnly, bool includeMicrosoft, string filter, int max)
+    {
+        var rows = list.Tasks
+            .Where(t => includeMicrosoft || !t.Path.StartsWith(@"\Microsoft\", StringComparison.OrdinalIgnoreCase) || t.IsSuspicious)
+            .Where(t => !suspiciousOnly || t.IsSuspicious)
+            .Where(t => filter.Length == 0
+                || t.Path.Contains(filter, StringComparison.OrdinalIgnoreCase)
+                || t.Action.Contains(filter, StringComparison.OrdinalIgnoreCase)
+                || t.Author.Contains(filter, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(t => t.IsSuspicious)
+            .ToList();
+        var header = $"{list.Tasks.Count} tasks, {list.Tasks.Count(t => t.IsSuspicious)} with warnings"
+            + (list.UnreadableFolders > 0 ? $", {list.UnreadableFolders} folder(s) not readable without Administrator" : "")
+            + $". Showing {Math.Min(rows.Count, max)} of {rows.Count} matching"
+            + (includeMicrosoft ? ":" : " (built-in \\Microsoft\\ tasks hidden unless flagged):");
+        if (rows.Count == 0)
+            return header + Environment.NewLine + "(no matching tasks)";
+        var more = rows.Count > max ? $"{Environment.NewLine}... {rows.Count - max} more" : "";
+        return header + Environment.NewLine + Lines(rows.Take(max).Select(t =>
+            $"{t.Path}: {t.State}; triggers {(t.Triggers.Count == 0 ? "none" : string.Join(", ", t.Triggers))}; "
+            + $"last {(t.LastRun is { } last ? last.ToString("g") : "never")} ({t.LastResult}); "
+            + $"next {(t.NextRun is { } next ? next.ToString("g") : "-")}; as {OrDefault(t.RunAs, "?")}; "
+            + $"runs {Truncate(OrDefault(t.Action, "?"), 200)} [{DescribeSignature(t.Signature)}]"
+            + (t.IsSuspicious ? $" WARNING: {string.Join("; ", t.Warnings)}" : ""))) + more;
+    }
+
+    private static string DescribeSignature(FileSignature? signature) =>
+        signature is null ? "signature not checked"
+            : signature.Signer is { } signer ? $"{signature.State} by {signer}" : signature.State;
+
+    [Description("Security summary: Windows Firewall state per profile (Domain/Private/Public: on/off, active network, "
+        + "default inbound/outbound action), Microsoft Defender status (real-time protection, behavior monitor, tamper "
+        + "protection, signature version and age, last quick/full scan, detected threats) and which inbound allow rules "
+        + "currently let a listening port in (with the process). Threat history needs Administrator. Read-only.")]
+    public static string GetFirewallAndDefenderStatus() => Run(() =>
+        OperatingSystem.IsWindows()
+            ? DescribeSecurity()
+            : NotOnWindows("Windows Firewall and Defender"));
+
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static Result<string> DescribeSecurity()
+    {
+        var lines = new List<string> { "Firewall profiles:" };
+        var profiles = FirewallStatus.GetProfiles();
+        if (profiles.IsFailed)
+            lines.Add("  " + Describe(profiles.Errors[0]));
+        else
+            lines.AddRange(profiles.Value.Select(p =>
+                $"  {p.Profile}{(p.IsActive ? " (active)" : "")}: {(p.Enabled ? "ON" : "OFF")}, inbound {p.DefaultInbound}, "
+                + $"outbound {p.DefaultOutbound}{(p.BlockAllInbound ? ", blocks all inbound" : "")}"
+                + (p.NeedsAttention ? " WARNING: firewall is off on an active network" : "")));
+
+        lines.Add("Microsoft Defender:");
+        var defender = DefenderStatus.Get();
+        if (defender.IsFailed)
+            lines.Add("  " + Describe(defender.Errors[0]));
+        else
+            lines.AddRange(DescribeDefender(defender.Value).Select(l => "  " + l));
+
+        var usage = FirewallStatus.GetRuleUsage();
+        if (usage.IsFailed)
+        {
+            lines.Add("Inbound allow rules: " + Describe(usage.Errors[0]));
+        }
+        else
+        {
+            var inUse = usage.Value.Where(u => u.IsInUse).ToList();
+            lines.Add($"Inbound allow rules: {usage.Value.Count} enabled, {inUse.Count} match a port that is listening now:");
+            lines.AddRange(inUse.Take(40).Select(u =>
+                $"  {u.Rule.Protocol,-4} {u.Rule.LocalPorts,-16} {u.Rule.Name} <- "
+                + string.Join(", ", u.Listeners.Select(l => $"{l.LocalPort} {OrDefault(l.ProcessName, "?")} (PID {l.ProcessId})"))));
+            if (inUse.Count > 40)
+                lines.Add($"  ... {inUse.Count - 40} more");
+        }
+        return Lines(lines);
+    }
+
+    private static IEnumerable<string> DescribeDefender(DefenderReport d)
+    {
+        if (d.OtherAntivirus.Count > 0)
+            yield return $"Other antivirus registered: {string.Join(", ", d.OtherAntivirus)}";
+        if (!d.Available)
+        {
+            yield return "Not available (removed, or replaced by another antivirus).";
+            yield break;
+        }
+        static string OnOff(bool? value) => value switch { true => "on", false => "OFF", null => "unknown" };
+        yield return $"Mode: {d.RunningMode ?? "unknown"}, antivirus {OnOff(d.AntivirusEnabled)}, real-time protection {OnOff(d.RealTimeProtection)}, "
+            + $"behavior monitor {OnOff(d.BehaviorMonitor)}, tamper protection {OnOff(d.TamperProtection)}";
+        yield return $"Signatures: {d.SignatureVersion ?? "?"}, updated {(d.SignatureUpdated is { } u ? u.ToString("g") : "unknown")}"
+            + (d.SignatureAgeDays is { } age ? $" ({age} day(s) old)" : "") + $"; engine {d.EngineVersion ?? "?"}, product {d.ProductVersion ?? "?"}";
+        yield return $"Last quick scan: {(d.LastQuickScan is { } q ? q.ToString("g") : "never")}; last full scan: {(d.LastFullScan is { } f ? f.ToString("g") : "never")}";
+        if (d.Threats is null)
+            yield return "Threat history: not readable (needs Administrator).";
+        else if (d.Threats.Count == 0)
+            yield return "Threat history: no threats detected.";
+        else
+        {
+            yield return $"Threat history: {d.Threats.Count} detection(s), {d.Threats.Count(t => t.IsActive)} still active:";
+            foreach (var t in d.Threats.Take(20))
+                yield return $"  {(t.Detected is { } when ? when.ToString("g") : "?")} {t.Name} ({t.Severity}), {t.Status}"
+                    + (t.IsActive ? ", ACTIVE" : "") + (t.Resources.Length > 0 ? $": {Truncate(t.Resources, 200)}" : "");
+        }
+        if (d.NeedsAttention)
+            yield return "WARNING: protection is off, signatures are over a week old or a threat is still active.";
+    }
+
+    [Description("Lists devices with a problem (as Device Manager's warning icon: code and reason), then installed device "
+        + "drivers: device, class, provider, version, date and whether the driver is signed (and by whom). Read-only.")]
+    public static string GetDeviceDrivers(
+        [Description("Optional filter: matches device name, class, provider or INF name. Empty for all.")] string filter = "",
+        [Description("Only unsigned drivers.")] bool unsignedOnly = false,
+        [Description("Maximum drivers to return (1-300).")] int maxResults = 60) => Run(() =>
+        OperatingSystem.IsWindows()
+            ? ReadDrivers((filter ?? "").Trim(), unsignedOnly, Math.Clamp(maxResults, 1, 300))
+            : NotOnWindows("Device drivers"));
+
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static Result<string> ReadDrivers(string filter, bool unsignedOnly, int max) =>
+        HardwareReport.GetProblemDevices()
+            .Bind(problems => HardwareReport.GetDrivers()
+                .Map(drivers => DescribeDrivers(problems, drivers, filter, unsignedOnly, max)));
+
+    private static string DescribeDrivers(IReadOnlyList<ProblemDevice> problems, IReadOnlyList<DriverEntry> drivers, string filter, bool unsignedOnly, int max)
+    {
+        var lines = new List<string>();
+        lines.Add(problems.Count == 0 ? "Problem devices: none." : $"Problem devices ({problems.Count}):");
+        lines.AddRange(problems.Select(p => $"  {p.Name} [{p.DeviceClass}]: code {p.ErrorCode}, {p.Problem}"));
+        var rows = drivers
+            .Where(d => !unsignedOnly || d.IsSigned == false)
+            .Where(d => filter.Length == 0
+                || d.Device.Contains(filter, StringComparison.OrdinalIgnoreCase)
+                || d.DeviceClass.Contains(filter, StringComparison.OrdinalIgnoreCase)
+                || d.Provider.Contains(filter, StringComparison.OrdinalIgnoreCase)
+                || d.InfName.Contains(filter, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        lines.Add($"Drivers: {drivers.Count} installed, {drivers.Count(d => d.IsSigned == false)} unsigned. Showing {Math.Min(rows.Count, max)} of {rows.Count} matching:");
+        lines.AddRange(rows.Take(max).Select(d =>
+            $"  {d.Device} [{d.DeviceClass}]: {OrDefault(d.Provider, "?")} {OrDefault(d.Version, "?")}"
+            + (d.Date is { } date ? $" ({date:d})" : "")
+            + d.IsSigned switch { true => $", signed{(d.Signer.Length > 0 ? $" by {d.Signer}" : "")}", false => ", UNSIGNED", null => "" }
+            + (d.InfName.Length > 0 ? $", {d.InfName}" : "")));
+        if (rows.Count > max)
+            lines.Add($"  ... {rows.Count - max} more");
+        return Lines(lines);
+    }
+
+    [Description("Gets a hardware summary: computer maker and model, processor (cores/threads, clock), installed memory and "
+        + "each memory module, motherboard, BIOS version and date, graphics adapters with driver version, and disk drives. "
+        + "For battery health use GetBatteryReport. Read-only.")]
+    public static string GetHardwareSummary() => Run(() =>
+        OperatingSystem.IsWindows()
+            ? HardwareReport.GetSummary().Map(items => Lines(items.Select(i => $"{i.Component}: {i.Value}")))
+            : NotOnWindows("Hardware summary"));
 
     [Description("Lists which SSL/TLS protocol versions (SSL 3.0, TLS 1.0-1.3) Windows Schannel has enabled, "
         + "for the client and the server side, from the SCHANNEL\\Protocols registry keys or the OS default. Read-only.")]
