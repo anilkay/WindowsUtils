@@ -19,6 +19,8 @@ public class SystemInfoControl : UtilityControl
         AddRuntimeRows(grid, "Java", JavaDetector.Find());
         AddRuntimeRows(grid, "Python", PythonDetector.Find());
         AddRuntimeRows(grid, "Node.js", NodeDetector.Find());
+        AddRuntimeRows(grid, "PowerShell", PowerShellDetector.Find());
+        grid.Rows.Add("WSL", WslText(WslDetector.Get()));
 
         Controls.Add(grid);
         _ = AddFeatureRowsAsync(grid);
@@ -57,6 +59,19 @@ public class SystemInfoControl : UtilityControl
             if (f.State != FeatureState.Enabled)
                 row.Cells[1].Style.ForeColor = Theme.SubtleText;
         }
+    }
+
+    // Built here rather than from WslInfo.Display, which stays English for the AI tool.
+    private static string WslText(WslInfo wsl)
+    {
+        if (!wsl.IsInstalled)
+            return L.T("Not installed");
+        var text = wsl.HasWsl2 ? L.T("WSL2 available") : L.T("WSL1 only");
+        if (wsl.DefaultVersion is int version)
+            text += " " + L.F("(default version {0})", version);
+        return text + "; " + (wsl.Distributions.Count == 0
+            ? L.T("no distributions installed")
+            : string.Join(", ", wsl.Distributions.Select(d => $"{d.Name} (WSL{d.Version})")));
     }
 
     private static void AddRuntimeRows(DataGridView grid, string name, IReadOnlyList<RuntimeInstallation> installs)

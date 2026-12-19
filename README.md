@@ -1,6 +1,6 @@
 # WindowsUtils
 
-A Windows Forms app (.NET 10) that bundles small, handy Windows utilities in a single window with sidebar navigation. Reusable logic (hashing, file scanning, formatting, logging) lives in the `WindowsUtils.Core` class library, usable from any .NET app.
+A Windows Forms app (.NET 11) that bundles small, handy Windows utilities in a single window with sidebar navigation. Reusable logic (hashing, file scanning, formatting, logging) lives in the `WindowsUtils.Core` class library, usable from any .NET app.
 
 The UI follows the Windows 11 look: it switches between light and dark with your Windows setting and uses your Windows accent color.
 
@@ -21,7 +21,7 @@ New releases are built by GitHub Actions whenever a `v*` tag is pushed. To cut o
 
 | Utility | What it does |
 | --- | --- |
-| **System Information** | OS, CPU, RAM usage, uptime, screen resolution |
+| **System Information** | OS, CPU, RAM usage, uptime, screen resolution, PowerShell versions, WSL2 |
 | **Update History** | Windows Update history with KB numbers; failed installs highlighted with their error code |
 | **Event Log Summary** | Recent critical/error/warning events in the System and Application logs, grouped by source with the latest message |
 | **Disk Info** | All drives with total/free space; highlights drives under 10% free |
@@ -39,6 +39,7 @@ New releases are built by GitHub Actions whenever a `v*` tag is pushed. To cut o
 | **Folder Size Analyzer** | Sizes of everything inside a folder, sorted largest first |
 | **Largest Files** | Scans drives/folders for the top 100 largest files; open in Explorer or delete to Recycle Bin |
 | **Temp Cleaner** | Sizes of temp, browser/thumbnail cache, error report and crash dump folders; cleans the ones you tick after a confirmation (files older than 24 h only) |
+| **Build Cleaner** | Finds `bin` and `obj` folders next to .NET project files under your repos (default `%USERPROFILE%\source\repos`); deletes the ones you tick after a confirmation |
 | **AI Chat** | Chat with an AI agent that can inspect this PC via read-only tools (needs an API key) |
 
 ## Language
@@ -48,7 +49,7 @@ The app is in English and Turkish. It follows the Windows display language by de
 ## Requirements
 
 - Windows
-- [.NET 10 SDK](https://dotnet.microsoft.com/download) to build from source (not needed for the [release download](#download))
+- [.NET 11 SDK](https://dotnet.microsoft.com/download) to build from source (not needed for the [release download](#download))
 
 ## Logging
 
@@ -75,7 +76,7 @@ Run `wutils help` to list every command. All commands are read-only; nothing is 
 
 ## Single-file build
 
-Both options produce one `WindowsUtils.exe` in `WindowsUtils\bin\Release\net10.0-windows\win-x64\publish\`. For ARM64 Windows, use `-r win-arm64` instead (the output folder changes to match).
+Both options produce one `WindowsUtils.exe` in `WindowsUtils\bin\Release\net11.0-windows\win-x64\publish\`. For ARM64 Windows, use `-r win-arm64` instead (the output folder changes to match).
 
 ### Option A: Self-contained (~50 MB, recommended)
 
@@ -90,7 +91,7 @@ dotnet publish WindowsUtils -c Release -r win-x64 --self-contained `
 
 ### Option B: Framework-dependent (~0.2 MB)
 
-Much smaller, but the target machine must already have the [.NET 10 runtime](https://dotnet.microsoft.com/download) installed.
+Much smaller, but the target machine must already have the [.NET 11 runtime](https://dotnet.microsoft.com/download) installed.
 
 ```powershell
 dotnet publish WindowsUtils -c Release -r win-x64 --self-contained=false `
@@ -102,20 +103,20 @@ dotnet publish WindowsUtils -c Release -r win-x64 --self-contained=false `
 ## Project structure
 
 ```
-WindowsUtils.Core/       # reusable class library (net10.0): hashing, scanning, logging
+WindowsUtils.Core/       # reusable class library (net11.0): hashing, scanning, logging
 ├── Hashing/FileHasher.cs # file hashing + verification
 ├── ByteFormatter.cs      # human-readable byte sizes
 ├── Logging/AppLog.cs     # process-wide logger accessor + %AppData%\WindowsUtils\logs path
 ├── Logging/FileLoggerProvider.cs # ILoggerProvider that writes a daily rolling log file
 └── IO/FileScanner.cs     # top-N largest files, directory sizes
-WindowsUtils.AI/         # AI chat logic (net10.0): agent session, PC tools, settings, credentials
+WindowsUtils.AI/         # AI chat logic (net11.0): agent session, PC tools, settings, credentials
 ├── ChatSession.cs        # agent creation, streaming, reasoning-effort handling
 ├── PcTools.cs            # read-only PC inspection tools for the agent
 ├── ChatSettingsStore.cs  # persisted endpoint/model settings
 └── CredentialStore.cs    # API key in Windows Credential Manager
-WindowsUtils.Cli/         # console CLI (net10.0, "wutils"): read-only tools as subcommands
+WindowsUtils.Cli/         # console CLI (net11.0, "wutils"): read-only tools as subcommands
 └── Program.cs            # command table, help, arg parsing; wraps PcTools
-WindowsUtils/            # WinForms app (net10.0-windows)
+WindowsUtils/            # WinForms app (net11.0-windows)
 ├── Program.cs            # entry point
 ├── MainForm.cs           # shell: sidebar navigation + content host
 ├── Theme.cs              # Windows 11 style colors, fonts, light/dark mode, accent color
