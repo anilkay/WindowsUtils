@@ -1582,4 +1582,52 @@
   <data name="WSL2 available" xml:space="preserve">
     <value>WSL2 kullanılabilir</value>
   </data>
+  <data name="File Locks" xml:space="preserve">
+    <value>Dosya Kilitleri</value>
+  </data>
+  <data name="See which processes currently have a file open." xml:space="preserve">
+    <value>Bir dosyayı hangi işlemlerin açık tuttuğunu görün.</value>
+  </data>
+  <data name="Select a file, then check which processes have it open." xml:space="preserve">
+    <value>Bir dosya seçin, ardından onu hangi işlemlerin açık tuttuğunu denetleyin.</value>
+  </data>
+  <data name="Check Locks" xml:space="preserve">
+    <value>Kilitleri Denetle</value>
+  </data>
+  <data name="Service" xml:space="preserve">
+    <value>Hizmet</value>
+  </data>
+  <data name="Application" xml:space="preserve">
+    <value>Uygulama</value>
+  </data>
+  <data name="Checking which processes have the file open..." xml:space="preserve">
+    <value>Dosyayı açık tutan işlemler denetleniyor...</value>
+  </data>
+  <data name="No process has this file open." xml:space="preserve">
+    <value>Bu dosyayı açık tutan işlem yok.</value>
+  </data>
+  <data name="{0} process(es) have this file open." xml:space="preserve">
+    <value>{0} işlem bu dosyayı açık tutuyor.</value>
+  </data>
+  <data name="Read-only: uses the Windows Restart Manager and does not close files or end processes." xml:space="preserve">
+    <value>Salt okunur: Windows Yeniden Başlatma Yöneticisi'ni kullanır; dosyaları kapatmaz veya işlemleri sonlandırmaz.</value>
+  </data>
+  <data name="value:Main window" xml:space="preserve">
+    <value>Ana pencere</value>
+  </data>
+  <data name="value:Other window" xml:space="preserve">
+    <value>Diğer pencere</value>
+  </data>
+  <data name="value:Windows service" xml:space="preserve">
+    <value>Windows hizmeti</value>
+  </data>
+  <data name="value:Explorer" xml:space="preserve">
+    <value>Gezgin</value>
+  </data>
+  <data name="value:Console" xml:space="preserve">
+    <value>Konsol</value>
+  </data>
+  <data name="value:Critical process" xml:space="preserve">
+    <value>Kritik işlem</value>
+  </data>
 </root>
