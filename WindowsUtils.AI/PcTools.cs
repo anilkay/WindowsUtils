@@ -350,18 +350,23 @@ public static class PcTools
             lines.Add("Battery: none detected (desktop, server or virtual machine).");
             return Lines(lines);
         }
+        AddBatteryCharge(lines, report);
+        lines.AddRange(report.Batteries.Select(DescribeBattery));
+        return Lines(lines);
+    });
+
+    private static void AddBatteryCharge(List<string> lines, PowerReport report)
+    {
         lines.Add($"Charge: {(report.ChargePercent is int p ? $"{p}%" : Unknown)}, {report.ChargeState}");
         if (report.TimeRemaining is TimeSpan t)
             lines.Add($"Time remaining: {(int)t.TotalHours}h {t.Minutes}m");
-        foreach (var b in report.Batteries)
-        {
-            lines.Add($"{b.Name}{(b.Manufacturer is null ? "" : $" ({b.Manufacturer})")}{(b.Chemistry is null ? "" : $", {b.Chemistry}")}: "
-                + $"design {b.DesignCapacity?.ToString("N0") ?? "?"} mWh, full charge {b.FullChargeCapacity?.ToString("N0") ?? "?"} mWh, "
-                + $"health {(b.HealthPercent is double h ? $"{h:0.#}%" : Unknown)}, cycles {b.CycleCount?.ToString() ?? Unknown}"
-                + (b.RateMilliwatts is long r ? $", {b.State?.ToLowerInvariant()} at {r / 1000.0:0.0} W" : ""));
-        }
-        return Lines(lines);
-    });
+    }
+
+    private static string DescribeBattery(BatteryDetails b) =>
+        $"{b.Name}{(b.Manufacturer is null ? "" : $" ({b.Manufacturer})")}{(b.Chemistry is null ? "" : $", {b.Chemistry}")}: "
+        + $"design {b.DesignCapacity?.ToString("N0") ?? "?"} mWh, full charge {b.FullChargeCapacity?.ToString("N0") ?? "?"} mWh, "
+        + $"health {(b.HealthPercent is double h ? $"{h:0.#}%" : Unknown)}, cycles {b.CycleCount?.ToString() ?? Unknown}"
+        + (b.RateMilliwatts is long r ? $", {b.State?.ToLowerInvariant()} at {r / 1000.0:0.0} W" : "");
 
     [Description("Lists installed programs (as in Apps / Programs and Features, from the registry Uninstall keys): "
         + "name, version, publisher, size and install date. Sort by name, size (largest first) or date (newest first). Read-only.")]
@@ -377,25 +382,30 @@ public static class PcTools
             programs = programs.Where(p => p.Name.Contains(text, StringComparison.OrdinalIgnoreCase)
                 || p.Publisher.Contains(text, StringComparison.OrdinalIgnoreCase));
         }
-        programs = sortBy.Trim().ToLowerInvariant() switch
-        {
-            "size" => programs.OrderByDescending(p => p.SizeBytes ?? -1),
-            "date" or "installed" or "installdate" => programs.OrderByDescending(p => p.InstallDate ?? DateTime.MinValue),
-            _ => programs,
-        };
+        programs = SortPrograms(programs, sortBy);
         var list = programs.ToList();
         if (list.Count == 0)
             return string.IsNullOrWhiteSpace(filter) ? "(no installed programs found)" : $"(no installed programs match '{filter}')";
 
         maxResults = Math.Clamp(maxResults, 1, 200);
-        var lines = list.Take(maxResults).Select(p =>
-            $"{p.Name}{(p.Version.Length > 0 && !p.Name.Contains(p.Version, StringComparison.OrdinalIgnoreCase) ? $" {p.Version}" : "")}"
-            + (p.Publisher.Length > 0 ? $" ({p.Publisher})" : "")
-            + $", size {(p.SizeBytes is long s ? ByteFormatter.FormatBytes(s) : Unknown)}"
-            + $", installed {p.InstallDate?.ToString("d") ?? Unknown}");
+        var lines = list.Take(maxResults).Select(DescribeProgram);
         var more = list.Count > maxResults ? $"{Environment.NewLine}... {list.Count - maxResults} more" : "";
         return $"{list.Count} programs:{Environment.NewLine}" + Lines(lines) + more;
     });
+
+    private static IEnumerable<InstalledProgram> SortPrograms(IEnumerable<InstalledProgram> programs, string sortBy) =>
+        sortBy.Trim().ToLowerInvariant() switch
+        {
+            "size" => programs.OrderByDescending(p => p.SizeBytes ?? -1),
+            "date" or "installed" or "installdate" => programs.OrderByDescending(p => p.InstallDate ?? DateTime.MinValue),
+            _ => programs,
+        };
+
+    private static string DescribeProgram(InstalledProgram p) =>
+        $"{p.Name}{(p.Version.Length > 0 && !p.Name.Contains(p.Version, StringComparison.OrdinalIgnoreCase) ? $" {p.Version}" : "")}"
+        + (p.Publisher.Length > 0 ? $" ({p.Publisher})" : "")
+        + $", size {(p.SizeBytes is long s ? ByteFormatter.FormatBytes(s) : Unknown)}"
+        + $", installed {p.InstallDate?.ToString("d") ?? Unknown}";
 
     [Description("Lists programs registered to start with Windows (registry Run and RunOnce keys). Read-only.")]
     public static string GetStartupPrograms() => Run(() =>
