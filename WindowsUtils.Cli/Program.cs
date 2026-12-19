@@ -61,9 +61,9 @@ static class Program
             }),
 
         new("lock", ["locks", "filelock"], "lock <file>", "Processes that have a file open (Restart Manager, read-only).",
-            (a, _) => a.Length == 0
+            (a, ct) => a.Length == 0
                 ? Fail("Missing file.", "lock <file>")
-                : Ok(PcTools.GetFileLocks(a[0]))),
+                : Ok(PcTools.GetFileLocks(a[0], ct))),
 
         new("updates", ["wu"], "updates [n] [--failed]", "Windows Update history, newest first.",
             (a, _) =>

@@ -11,6 +11,7 @@ public class FileLocksControl : UtilityControl
     private readonly TextBox _pathBox = new() { PlaceholderText = L.T("Select a file..."), Width = 420 };
     private readonly Button _checkButton = new() { Text = L.T("Check Locks"), AutoSize = true };
     private readonly Label _statusLabel = new();
+    private CancellationTokenSource? _cts;
 
     public FileLocksControl()
     {
@@ -58,21 +59,26 @@ public class FileLocksControl : UtilityControl
         _ = CheckAsync();
     }
 
+    // A new check cancels the one still running (Enter, Browse or the button can start one), so an
+    // older result can never land on top of the newer one or add its rows twice.
     private async Task CheckAsync()
     {
+        if (_cts is { } previous)
+            await previous.CancelAsync();
+        using var cts = new CancellationTokenSource();
+        _cts = cts;
+        var token = cts.Token;
+
         var path = _pathBox.Text.Trim().Trim('"');
         _table.Rows.Clear();
-        if (!File.Exists(path))
-        {
-            _statusLabel.Text = L.T("Select an existing file first.");
-            return;
-        }
-
         _checkButton.Enabled = false;
         _statusLabel.Text = L.T("Checking which processes have the file open...");
         try
         {
-            var result = await Task.Run(() => FileLocks.Get(path));
+            // Core checks the path and returns the failure message (empty path, file not found, Restart Manager error).
+            var result = await Task.Run(() => FileLocks.Get(path, token), token);
+            if (WasCancelled(token))
+                return;
             if (result.IsFailed)
             {
                 _statusLabel.Text = result.Errors[0].Message;
@@ -80,23 +86,27 @@ public class FileLocksControl : UtilityControl
             }
             var locks = result.Value;
             foreach (var entry in locks)
-            {
-                var process = entry.ProcessName.Length > 0 ? entry.ProcessName
-                    : entry.AppName.Length > 0 ? entry.AppName
-                    : "?";
-                _table.Rows.Add(process, entry.ProcessId, entry.ServiceName, L.V(entry.ApplicationType), entry.AppName);
-            }
+                _table.Rows.Add(entry.ProcessName, entry.ProcessId, entry.ServiceName, L.V(entry.ApplicationType), entry.AppName);
             _statusLabel.Text = locks.Count == 0
                 ? L.T("No process has this file open.")
                 : L.F("{0} process(es) have this file open.", locks.Count);
         }
+        catch (OperationCanceledException)
+        {
+            // A newer check replaced this one; it owns the grid and the status line now.
+        }
         catch (Exception ex)
         {
-            _statusLabel.Text = L.F("Error: {0}", ex.Message);
+            if (!WasCancelled(token))
+                _statusLabel.Text = L.F("Error: {0}", ex.Message);
         }
         finally
         {
-            _checkButton.Enabled = true;
+            if (ReferenceEquals(_cts, cts))
+            {
+                _cts = null;
+                _checkButton.Enabled = true;
+            }
         }
     }
 }

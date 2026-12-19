@@ -52,6 +52,8 @@ public static class FileLocks
     public static Result<IReadOnlyList<FileLockEntry>> Get(string path, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (string.IsNullOrWhiteSpace(path))
+            return Result.Fail("No file path was given.");
         string fullPath;
         try
         {
@@ -138,10 +140,14 @@ public static class FileLocks
             var offset = i * EntrySize;
             var pid = (int)BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(offset + OffProcessId, 4));
             var type = (int)BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(offset + OffApplicationType, 4));
+            var appName = FixedString(bytes, offset + OffAppName, AppNameChars);
+            var processName = ProcessName(pid, names);
+            if (processName.Length == 0)
+                processName = appName.Length > 0 ? appName : "?"; // exited or access denied: use the Restart Manager name
             entries.Add(new FileLockEntry(
                 pid,
-                ProcessName(pid, names),
-                FixedString(bytes, offset + OffAppName, AppNameChars),
+                processName,
+                appName,
                 FixedString(bytes, offset + OffServiceName, ServiceNameChars),
                 AppTypeName(type)));
         }
