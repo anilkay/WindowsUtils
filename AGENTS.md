@@ -1,6 +1,6 @@
 # WindowsUtils
 
-A Windows Forms app (.NET 10, `net10.0-windows`) that bundles small Windows utilities in one window with sidebar navigation.
+A Windows Forms app (.NET 11, `net11.0-windows`) that bundles small Windows utilities in one window with sidebar navigation.
 
 ## Build & run
 
@@ -9,19 +9,22 @@ dotnet build                        # from repo root (solution dir)
 dotnet run --project WindowsUtils   # run the app
 ```
 
-NuGet packages live in `WindowsUtils.AI` (Microsoft Agent Framework: `Microsoft.Agents.AI`, `Microsoft.Agents.AI.OpenAI` + `OpenAI` + `Microsoft.Extensions.AI`; MCP server: `ModelContextProtocol.AspNetCore` + the `Microsoft.AspNetCore.App` framework reference). `WindowsUtils.Core` depends only on `Microsoft.Extensions.Logging.Abstractions` (for `ILogger`) and `FluentResults` (for `Result`/`Result<T>`, see "Error handling: Railway Oriented Programming"); every project gets FluentResults through Core. The WinForms app references `Microsoft.Extensions.Logging` (for `LoggerFactory`).
+NuGet packages live in `WindowsUtils.AI` (Microsoft Agent Framework: `Microsoft.Agents.AI`, `Microsoft.Agents.AI.OpenAI` + `OpenAI` + `Microsoft.Extensions.AI`; MCP server: `ModelContextProtocol.AspNetCore` + the `Microsoft.AspNetCore.App` framework reference). `WindowsUtils.Core` depends only on `FluentResults` (for `Result`/`Result<T>`, see "Error handling: Railway Oriented Programming"); every project gets FluentResults through Core (`ILogger` comes with the .NET 11 shared framework, so there is no `Microsoft.Extensions.Logging.Abstractions` reference; adding it back gives NU1510). The WinForms app references `Microsoft.Extensions.Logging` (for `LoggerFactory`).
+
+**Runtime async** (.NET 11) is on for every project via `<Features>$(Features);runtime-async=on</Features>` in the root `Directory.Build.props`: async methods compile to runtime-async methods instead of state machines (async iterators and `async void` handlers/lambdas still get one). Delete that line to go back to the old behaviour.
 
 ## Structure
 
 ```
 WindowsUtils.slnx
-WindowsUtils.Core/       # class library (net10.0, no WinForms): reusable logic
+WindowsUtils.Core/       # class library (net11.0, no WinForms): reusable logic
 ├── Hashing/FileHasher.cs # file hashing (MD5/SHA-1/SHA-256/SHA-384/SHA-512) + verify; returns Result<T>
 ├── ByteFormatter.cs      # human-readable byte sizes
 ├── IO/FileScanner.cs     # safe file scanning: top-N largest files, folder contents, directory sizes
 ├── IO/DuplicateFinder.cs # duplicate files: group by size, then prefix hash, then SHA-256
 ├── IO/RecycleBin.cs      # send to Recycle Bin via shell, asks before permanent delete
 ├── IO/TempCleaner.cs     # temp/cache cleanup over a fixed list of safe folders: measure, then delete files older than 24 h; Clean returns Result and deletes by handle
+├── IO/BuildArtifactCleaner.cs # .NET bin/obj output folders next to project files: scan, then safe permanent delete (skips reparse points); Clean returns Result
 ├── Security/FileSignature.cs # Authenticode check via WinVerifyTrust: embedded signature, then system catalogs (no revocation, no UI); structs written at pointer-size-aware offsets
 ├── Security/ExecutablePaths.cs # service/task command line -> file that runs (quotes, \SystemRoot, PATH), unquoted-path and user-writable-folder checks
 ├── Net/NetworkInfo.cs    # network adapters + ping
@@ -44,6 +47,8 @@ WindowsUtils.Core/       # class library (net10.0, no WinForms): reusable logic
 ├── SystemInfo/JavaDetector.cs # installed Java: JAVA_HOME, vendor registry keys, PATH; reads the "release" file
 ├── SystemInfo/PythonDetector.cs # installed Python: PATH (skips WindowsApps aliases), PEP 514 registry keys, Python install manager (%LOCALAPPDATA%\Python), pyenv-win
 ├── SystemInfo/NodeDetector.cs # installed Node.js: PATH, installer registry key, nvm-windows, Volta, fnm
+├── SystemInfo/PowerShellDetector.cs # installed Windows PowerShell 5.1 (engine registry key) and PowerShell 7+ (PATH, Microsoft Store package registration, %ProgramFiles%\PowerShell)
+├── SystemInfo/WslDetector.cs # WSL status from HKCU\...\Lxss: default version, distro names/versions, WSL2 kernel/package presence
 ├── SystemInfo/PowerReport.cs # battery (GetSystemPowerStatus + WMI root\wmi capacity/health/cycles) and active power plan (powrprof), read-only
 ├── SystemInfo/Wmi.cs     # read-only WQL query helper over the WbemScripting COM object (no System.Management package)
 ├── SystemInfo/WindowsUpdateHistory.cs # Windows Update history via Microsoft.Update.Session COM (QueryHistory); returns Result
@@ -51,7 +56,7 @@ WindowsUtils.Core/       # class library (net10.0, no WinForms): reusable logic
 ├── SystemInfo/DiskHealth.cs # physical disk health: MSFT_PhysicalDisk + MSFT_StorageReliabilityCounter (Storage WMI) + SMART FailurePredictStatus; counters need admin; returns Result
 ├── SystemInfo/WindowsFeatures.cs # optional Windows features (Telnet, IIS, SMB1, Hyper-V, WSL, ...) via WMI COM, read-only
 └── SystemInfo/NetFrameworkDetector.cs # installed .NET Framework: NDP\v4\Full Release DWORD (4.5-4.8.1) + legacy v3.5/v3.0/v2.0/v1.1 keys
-WindowsUtils.AI/         # class library (net10.0, no WinForms): AI chat logic
+WindowsUtils.AI/         # class library (net11.0, no WinForms): AI chat logic
 ├── ChatSession.cs        # agent creation, session, streaming, reasoning-effort retry
 ├── PcTools.cs            # read-only PC inspection tools exposed to the agent; each tool is a Result railway ending in Run()
 ├── ChatSettingsStore.cs  # endpoint/model persistence (%AppData%\WindowsUtils\chat.json); returns Result
@@ -59,9 +64,9 @@ WindowsUtils.AI/         # class library (net10.0, no WinForms): AI chat logic
 ├── McpServerHost.cs      # local MCP server (streamable HTTP, loopback): agent as tool + PcTools as MCP tools
 ├── ReasoningEffortChatClient.cs # injects reasoning_effort into requests
 └── ResponseTimeoutChatClient.cs # fails a model call with TimeoutException when the endpoint goes silent
-WindowsUtils.Cli/         # console CLI (net10.0, assembly "wutils"), references AI: read-only tools as subcommands
+WindowsUtils.Cli/         # console CLI (net11.0, assembly "wutils"), references AI: read-only tools as subcommands
 └── Program.cs            # command table, help, arg parsing; wraps the public PcTools methods
-WindowsUtils/            # WinForms app (net10.0-windows), references Core
+WindowsUtils/            # WinForms app (net11.0-windows), references Core
 ├── Program.cs            # entry point, launches MainForm
 ├── MainForm.cs           # shell: owner-drawn sidebar nav + page header + content panel
 ├── Theme.cs              # Windows 11 style colors/fonts, light/dark, accent, button/grid styling
@@ -75,7 +80,7 @@ WindowsUtils/            # WinForms app (net10.0-windows), references Core
     └── *Control.cs       # one self-contained UserControl per utility
 ```
 
-Current utilities: System Information, Update History, Event Log Summary, Disk Info, Disk Health, Network Info, TCP Traceroute, Firewall Ports, Open Ports, Firewall and Defender, TLS Settings, File Hash Calculator, Environment Variables, Battery and Power, Battery, Drivers and Hardware, Installed Programs, Startup Programs, Services and Tasks, Local Users, Folder Size Analyzer, Largest Files, Duplicate Files, Temp Cleaner, AI Chat. (Process Manager existed but was removed — do not re-add unless asked.)
+Current utilities: System Information, Update History, Event Log Summary, Disk Info, Disk Health, Network Info, TCP Traceroute, Firewall Ports, Open Ports, Firewall and Defender, TLS Settings, File Hash Calculator, Environment Variables, Battery and Power, Battery, Drivers and Hardware, Installed Programs, Startup Programs, Services and Tasks, Local Users, Folder Size Analyzer, Largest Files, Duplicate Files, Temp Cleaner, Build Cleaner, AI Chat. (Process Manager existed but was removed — do not re-add unless asked.)
 
 ## Conventions
 
@@ -84,7 +89,7 @@ Current utilities: System Information, Update History, Event Log Summary, Disk I
 - **Theming**: `Theme.cs` holds the Windows 11 style palette (light/dark follows Windows via `Application.SetColorMode(SystemColorMode.System)`, accent from the Windows accent color) and fonts. Use `Theme.*` colors instead of `SystemColors`/named colors; mark a screen's main action button with `.AsAccent()`. Buttons are owner-painted by `Theme.Apply`, grids by `CreateGrid()`.
 - **Docking order**: WinForms docks controls in reverse z-order. Add the `Dock=Fill` control **first**, then `Top`/`Bottom` panels, so panels dock correctly.
 - **P/Invoke must be arm64-safe**: use `IntPtr`/`int`/`uint` parameters and avoid `[StructLayout]` structs whose size or packing could differ between x64 and arm64. Read native tables as bytes at documented offsets (`OpenPorts`) or ask for XML/strings (`EventLogSummary`). Prefer COM/WMI (`Wmi.Query`) when Windows offers it.
-- **Reusable logic goes to Core**: UI-agnostic code (hashing, formatting, scanning) lives in `WindowsUtils.Core` (`net10.0`, no WinForms references) so console apps/services can reuse it. The WinForms project holds UI only.
+- **Reusable logic goes to Core**: UI-agnostic code (hashing, formatting, scanning) lives in `WindowsUtils.Core` (`net11.0`, no WinForms references) so console apps/services can reuse it. The WinForms project holds UI only.
 - **AI logic goes to WindowsUtils.AI**: agent setup, session/streaming, tools, settings and credential storage live there. `ChatControl` is a thin UI shell that only calls `ChatSession` / `ChatSettingsStore` / `CredentialStore`.
 - **Every screen is also an AI tool**: whatever a utility screen can show must also be available to AI Chat as a tool in `PcTools` (registered in `PcTools.CreateTools()`). Tools call the same Core logic as the screen, are read-only (no delete, write or registry changes; destructive actions stay in the UI behind a confirmation), pass model-chosen paths through `ResolveDirectory` / `ToLocalPath`, and cap their output. Long scans take a `CancellationToken` parameter (AIFunctionFactory binds it and hides it from the model).
 - **Tools that return private data need the user's permission**: tools that return file contents or environment variable values (`ReadTextFile`, `GetEnvironmentVariable`) are registered as `new ApprovalRequiredAIFunction(...)`. `ChatSession.StreamResponseAsync` stops before running them and asks its `approveToolCall` callback (`ChatControl` shows a Yes/No box, default No, naming the file or variable and the endpoint host); without a callback they are declined. Listing tools (names, sizes) run without asking.

@@ -2023,4 +2023,94 @@
   <data name="value:Idle" xml:space="preserve">
     <value>Boşta</value>
   </data>
+  <data name="...and {0} more" xml:space="preserve">
+    <value>...ve {0} tane daha</value>
+  </data>
+  <data name="(default version {0})" xml:space="preserve">
+    <value>(varsayılan sürüm {0})</value>
+  </data>
+  <data name="{0:N0} folders in {1:N0} projects, {2} total. Untick anything to keep, then Delete Selected." xml:space="preserve">
+    <value>{1:N0} projede {0:N0} klasör, toplam {2}. Tutmak istediklerinizin işaretini kaldırın, sonra Seçilenleri Sil'e basın.</value>
+  </data>
+  <data name="Build Cleaner" xml:space="preserve">
+    <value>Derleme Temizleyici</value>
+  </data>
+  <data name="Choose your source repositories folder and press Scan." xml:space="preserve">
+    <value>Kaynak depolarınızın klasörünü seçip Tara'ya basın.</value>
+  </data>
+  <data name="Could not read some of the folder: {0}" xml:space="preserve">
+    <value>Klasörün bir kısmı okunamadı: {0}</value>
+  </data>
+  <data name="Delete bin and obj build output folders in your .NET projects." xml:space="preserve">
+    <value>.NET projelerinizdeki bin ve obj derleme çıktısı klasörlerini silin.</value>
+  </data>
+  <data name="Delete Build Outputs" xml:space="preserve">
+    <value>Derleme Çıktılarını Sil</value>
+  </data>
+  <data name="Deleted {0:N0} folder(s), freed {1} ({2:N0} files, {3:N0} locked or protected entries kept)." xml:space="preserve">
+    <value>{0:N0} klasör silindi, {1} boşaltıldı ({2:N0} dosya; kilitli veya korumalı {3:N0} öğe bırakıldı).</value>
+  </data>
+  <data name="Deleted {0:N0} folder(s), freed {1} ({2:N0} files)." xml:space="preserve">
+    <value>{0:N0} klasör silindi, {1} boşaltıldı ({2:N0} dosya).</value>
+  </data>
+  <data name="Deleting {0}..." xml:space="preserve">
+    <value>{0} siliniyor...</value>
+  </data>
+  <data name="Deleting cancelled; some folders may already be deleted." xml:space="preserve">
+    <value>Silme iptal edildi; bazı klasörler silinmiş olabilir.</value>
+  </data>
+  <data name="Deleting stopped: {0}" xml:space="preserve">
+    <value>Silme durdu: {0}</value>
+  </data>
+  <data name="Folder no longer exists." xml:space="preserve">
+    <value>Klasör artık yok.</value>
+  </data>
+  <data name="Folder that holds your source repositories" xml:space="preserve">
+    <value>Kaynak depolarınızın bulunduğu klasör</value>
+  </data>
+  <data name="Looking for .NET projects..." xml:space="preserve">
+    <value>.NET projeleri aranıyor...</value>
+  </data>
+  <data name="No bin or obj folders found in {0:N0} projects." xml:space="preserve">
+    <value>{0:N0} projede bin veya obj klasörü bulunamadı.</value>
+  </data>
+  <data name="no distributions installed" xml:space="preserve">
+    <value>yüklü dağıtım yok</value>
+  </data>
+  <data name="Only bin and obj folders next to a project file are deleted. Permanent (not the Recycle Bin); the next build recreates them." xml:space="preserve">
+    <value>Yalnızca bir proje dosyasının yanındaki bin ve obj klasörleri silinir. Kalıcıdır (Geri Dönüşüm Kutusu'na gitmez); sonraki derleme onları yeniden oluşturur.</value>
+  </data>
+  <data name="Operating system, hardware, PowerShell and WSL at a glance." xml:space="preserve">
+    <value>İşletim sistemi, donanım, PowerShell ve WSL'e genel bakış.</value>
+  </data>
+  <data name="Permanently delete {0:N0} build output folder(s) ({1})?" xml:space="preserve">
+    <value>{0:N0} derleme çıktısı klasörü ({1}) kalıcı olarak silinsin mi?</value>
+  </data>
+  <data name="Project" xml:space="preserve">
+    <value>Proje</value>
+  </data>
+  <data name="Repos:" xml:space="preserve">
+    <value>Depolar:</value>
+  </data>
+  <data name="Scanning... {0:N0} projects" xml:space="preserve">
+    <value>Taranıyor... {0:N0} proje</value>
+  </data>
+  <data name="Select a row first." xml:space="preserve">
+    <value>Önce bir satır seçin.</value>
+  </data>
+  <data name="Some folders were not deleted:" xml:space="preserve">
+    <value>Bazı klasörler silinmedi:</value>
+  </data>
+  <data name="They are not moved to the Recycle Bin. The next build recreates them." xml:space="preserve">
+    <value>Geri Dönüşüm Kutusu'na taşınmazlar. Sonraki derleme onları yeniden oluşturur.</value>
+  </data>
+  <data name="Tick at least one bin or obj folder to delete." xml:space="preserve">
+    <value>Silmek için en az bir bin veya obj klasörünü işaretleyin.</value>
+  </data>
+  <data name="WSL1 only" xml:space="preserve">
+    <value>Yalnızca WSL1</value>
+  </data>
+  <data name="WSL2 available" xml:space="preserve">
+    <value>WSL2 kullanılabilir</value>
+  </data>
 </root>
