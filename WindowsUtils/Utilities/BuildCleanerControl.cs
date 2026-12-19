@@ -249,8 +249,6 @@ public class BuildCleanerControl : UtilityControl
             SetBusy(false);
         }
 
-        var cancelled = token.IsCancellationRequested;
-
         var summary = failed > 0
             ? L.F("Deleted {0:N0} folder(s), freed {1} ({2:N0} files, {3:N0} locked or protected entries kept).", folders, FormatBytes(freed), files, failed)
             : L.F("Deleted {0:N0} folder(s), freed {1} ({2:N0} files).", folders, FormatBytes(freed), files);
@@ -260,7 +258,7 @@ public class BuildCleanerControl : UtilityControl
         if (refused.Count > 0)
             MessageBox.Show(L.T("Some folders were not deleted:") + "\n\n" + string.Join("\n", refused.Take(10)),
                 L.T("Delete Build Outputs"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
-        if (cancelled)
+        if (WasCancelled(token))
             _statusLabel.Text = L.T("Deleting cancelled; some folders may already be deleted.") + " " + _statusLabel.Text;
     }
 

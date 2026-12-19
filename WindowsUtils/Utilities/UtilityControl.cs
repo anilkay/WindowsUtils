@@ -144,6 +144,12 @@ public abstract class UtilityControl : UserControl
     }
 
     /// <summary>Escapes typed text for a DataView RowFilter LIKE pattern.</summary>
+    /// <summary>
+    /// True once Cancel was pressed for the run that owns <paramref name="token"/>. A method rather than an inline
+    /// check: the token is cancelled from another handler, which Sonar's flow analysis cannot see (S2583).
+    /// </summary>
+    protected static bool WasCancelled(CancellationToken token) => token.IsCancellationRequested;
+
     protected static string EscapeLike(string text) => text.Trim()
         .Replace("[", "[[]")
         .Replace("%", "[%]")

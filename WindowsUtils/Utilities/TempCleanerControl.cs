@@ -186,13 +186,11 @@ public class TempCleanerControl : UtilityControl
             SetBusy(false);
         }
 
-        var cancelled = token.IsCancellationRequested;
-
         await ScanAsync();
         if (refused.Count > 0)
             MessageBox.Show(L.T("Some locations were not cleaned:") + "\n\n" + string.Join("\n", refused), L.T("Clean Temp Files"),
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
-        if (cancelled)
+        if (WasCancelled(token))
         {
             _statusLabel.Text = L.T("Cleaning cancelled; some files may already be deleted (sizes above are current).") + " " + _statusLabel.Text;
             return;
