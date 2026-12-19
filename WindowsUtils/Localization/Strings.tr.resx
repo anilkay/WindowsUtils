@@ -1486,6 +1486,543 @@
   <data name="value:OS default" xml:space="preserve">
     <value>İşletim sistemi varsayılanı</value>
   </data>
+  <data name="({0} day(s) old)" xml:space="preserve">
+    <value>({0} gün önce)</value>
+  </data>
+  <data name="{0} ({1}), {2}" xml:space="preserve">
+    <value>{0} ({1}), {2}</value>
+  </data>
+  <data name="{0} battery(ies), {1} hardware item(s)." xml:space="preserve">
+    <value>{0} pil, {1} donanım öğesi.</value>
+  </data>
+  <data name="{0} detection(s), {1} still active." xml:space="preserve">
+    <value>{0} tespit, {1} tanesi hâlâ etkin.</value>
+  </data>
+  <data name="{0} device(s) with a problem." xml:space="preserve">
+    <value>Sorunlu {0} aygıt.</value>
+  </data>
+  <data name="{0} driver(s), {1} unsigned." xml:space="preserve">
+    <value>{0} sürücü, {1} tanesi imzasız.</value>
+  </data>
+  <data name="{0} enabled rule(s), {1} with a listening port." xml:space="preserve">
+    <value>{0} etkin kural, {1} tanesinin dinlenen bir portu var.</value>
+  </data>
+  <data name="{0} folder(s) need Administrator." xml:space="preserve">
+    <value>{0} klasör için yönetici gerekiyor.</value>
+  </data>
+  <data name="{0} item(s) need attention." xml:space="preserve">
+    <value>{0} öğe dikkat gerektiriyor.</value>
+  </data>
+  <data name="{0} services, {1} running, {2} suspicious." xml:space="preserve">
+    <value>{0} servis, {1} çalışıyor, {2} şüpheli.</value>
+  </data>
+  <data name="{0} tasks, {1} suspicious." xml:space="preserve">
+    <value>{0} görev, {1} şüpheli.</value>
+  </data>
+  <data name="Account" xml:space="preserve">
+    <value>Hesap</value>
+  </data>
+  <data name="Action" xml:space="preserve">
+    <value>Eylem</value>
+  </data>
+  <data name="Active network" xml:space="preserve">
+    <value>Etkin ağ</value>
+  </data>
+  <data name="All ports" xml:space="preserve">
+    <value>Tüm portlar</value>
+  </data>
+  <data name="Antivirus" xml:space="preserve">
+    <value>Virüsten koruma</value>
+  </data>
+  <data name="Any" xml:space="preserve">
+    <value>Herhangi</value>
+  </data>
+  <data name="Battery and hardware" xml:space="preserve">
+    <value>Pil ve donanım</value>
+  </data>
+  <data name="Battery health, device drivers, problem devices and a hardware summary." xml:space="preserve">
+    <value>Pil sağlığı, aygıt sürücüleri, sorunlu aygıtlar ve donanım özeti.</value>
+  </data>
+  <data name="Battery, Drivers and Hardware" xml:space="preserve">
+    <value>Pil, Sürücü ve Donanım</value>
+  </data>
+  <data name="Behavior monitoring" xml:space="preserve">
+    <value>Davranış izleme</value>
+  </data>
+  <data name="Block all inbound" xml:space="preserve">
+    <value>Tüm gelenleri engelle</value>
+  </data>
+  <data name="Class" xml:space="preserve">
+    <value>Sınıf</value>
+  </data>
+  <data name="Code" xml:space="preserve">
+    <value>Kod</value>
+  </data>
+  <data name="Default inbound" xml:space="preserve">
+    <value>Varsayılan gelen</value>
+  </data>
+  <data name="Default outbound" xml:space="preserve">
+    <value>Varsayılan giden</value>
+  </data>
+  <data name="Detected threats" xml:space="preserve">
+    <value>Tespit edilen tehditler</value>
+  </data>
+  <data name="Device" xml:space="preserve">
+    <value>Aygıt</value>
+  </data>
+  <data name="Device ID" xml:space="preserve">
+    <value>Aygıt kimliği</value>
+  </data>
+  <data name="Display Name" xml:space="preserve">
+    <value>Görünen Ad</value>
+  </data>
+  <data name="Drivers" xml:space="preserve">
+    <value>Sürücüler</value>
+  </data>
+  <data name="Engine / product version" xml:space="preserve">
+    <value>Motor / ürün sürümü</value>
+  </data>
+  <data name="Filter by device, class or provider..." xml:space="preserve">
+    <value>Aygıt, sınıf veya sağlayıcıya göre filtrele...</value>
+  </data>
+  <data name="Filter by name, account or path..." xml:space="preserve">
+    <value>Ad, hesap veya yola göre filtrele...</value>
+  </data>
+  <data name="Firewall" xml:space="preserve">
+    <value>Güvenlik duvarı</value>
+  </data>
+  <data name="Firewall and Defender" xml:space="preserve">
+    <value>Güvenlik Duvarı ve Defender</value>
+  </data>
+  <data name="Firewall and Defender look fine." xml:space="preserve">
+    <value>Güvenlik duvarı ve Defender sorunsuz görünüyor.</value>
+  </data>
+  <data name="Firewall profiles" xml:space="preserve">
+    <value>Güvenlik duvarı profilleri</value>
+  </data>
+  <data name="Firewall state per network, Microsoft Defender protection and the inbound rules in use." xml:space="preserve">
+    <value>Ağ başına güvenlik duvarı durumu, Microsoft Defender koruması ve kullanımdaki gelen kuralları.</value>
+  </data>
+  <data name="Hardware" xml:space="preserve">
+    <value>Donanım</value>
+  </data>
+  <data name="Hide built-in Microsoft tasks" xml:space="preserve">
+    <value>Yerleşik Microsoft görevlerini gizle</value>
+  </data>
+  <data name="Inbound allow rules" xml:space="preserve">
+    <value>Gelen izin kuralları</value>
+  </data>
+  <data name="Last full scan" xml:space="preserve">
+    <value>Son tam tarama</value>
+  </data>
+  <data name="Last quick scan" xml:space="preserve">
+    <value>Son hızlı tarama</value>
+  </data>
+  <data name="Last Result" xml:space="preserve">
+    <value>Son Sonuç</value>
+  </data>
+  <data name="Last Run" xml:space="preserve">
+    <value>Son Çalışma</value>
+  </data>
+  <data name="Listening now" xml:space="preserve">
+    <value>Şu an dinleyen</value>
+  </data>
+  <data name="Microsoft Defender" xml:space="preserve">
+    <value>Microsoft Defender</value>
+  </data>
+  <data name="Next Run" xml:space="preserve">
+    <value>Sonraki Çalışma</value>
+  </data>
+  <data name="No" xml:space="preserve">
+    <value>Hayır</value>
+  </data>
+  <data name="No battery, {0} hardware item(s)." xml:space="preserve">
+    <value>Pil yok, {0} donanım öğesi.</value>
+  </data>
+  <data name="No device has a problem." xml:space="preserve">
+    <value>Sorunlu aygıt yok.</value>
+  </data>
+  <data name="None" xml:space="preserve">
+    <value>Yok</value>
+  </data>
+  <data name="Not available (removed, or replaced by another antivirus)." xml:space="preserve">
+    <value>Kullanılamıyor (kaldırılmış veya başka bir virüsten koruma yazılımıyla değiştirilmiş).</value>
+  </data>
+  <data name="Not readable (needs Administrator)." xml:space="preserve">
+    <value>Okunamıyor (yönetici gerekiyor).</value>
+  </data>
+  <data name="Only rules with a listening port" xml:space="preserve">
+    <value>Yalnızca dinlenen portu olan kurallar</value>
+  </data>
+  <data name="Only suspicious" xml:space="preserve">
+    <value>Yalnızca şüpheliler</value>
+  </data>
+  <data name="Only unsigned" xml:space="preserve">
+    <value>Yalnızca imzasızlar</value>
+  </data>
+  <data name="Other antivirus" xml:space="preserve">
+    <value>Diğer virüsten koruma</value>
+  </data>
+  <data name="Path" xml:space="preserve">
+    <value>Yol</value>
+  </data>
+  <data name="Ports" xml:space="preserve">
+    <value>Portlar</value>
+  </data>
+  <data name="Problem" xml:space="preserve">
+    <value>Sorun</value>
+  </data>
+  <data name="Problem code {0}" xml:space="preserve">
+    <value>Sorun kodu {0}</value>
+  </data>
+  <data name="Problem devices" xml:space="preserve">
+    <value>Sorunlu aygıtlar</value>
+  </data>
+  <data name="Problem devices ({0})" xml:space="preserve">
+    <value>Sorunlu aygıtlar ({0})</value>
+  </data>
+  <data name="Profile" xml:space="preserve">
+    <value>Profil</value>
+  </data>
+  <data name="Program" xml:space="preserve">
+    <value>Program</value>
+  </data>
+  <data name="Provider" xml:space="preserve">
+    <value>Sağlayıcı</value>
+  </data>
+  <data name="Read-only. Battery capacity and cycle count come from the battery driver; desktops, servers and virtual machines have no battery." xml:space="preserve">
+    <value>Salt okunur. Pil kapasitesi ve döngü sayısı pil sürücüsünden gelir; masaüstü, sunucu ve sanal makinelerde pil yoktur.</value>
+  </data>
+  <data name="Read-only. Red rows: unsigned or missing file, a user-writable folder, an unquoted path or an encoded command. Some task folders need Administrator." xml:space="preserve">
+    <value>Salt okunur. Kırmızı satırlar: imzasız veya eksik dosya, kullanıcının yazabildiği bir klasör, tırnaksız yol ya da kodlanmış komut. Bazı görev klasörleri için yönetici gerekir.</value>
+  </data>
+  <data name="Read-only. Threat history needs Administrator. A rule is matched to a listener by protocol, port and program." xml:space="preserve">
+    <value>Salt okunur. Tehdit geçmişi için yönetici gerekir. Kural, dinleyen işlemle protokol, port ve programa göre eşleştirilir.</value>
+  </data>
+  <data name="Reading battery, devices and drivers..." xml:space="preserve">
+    <value>Pil, aygıtlar ve sürücüler okunuyor...</value>
+  </data>
+  <data name="Reading firewall and Defender status..." xml:space="preserve">
+    <value>Güvenlik duvarı ve Defender durumu okunuyor...</value>
+  </data>
+  <data name="Reading services and tasks, checking signatures..." xml:space="preserve">
+    <value>Servisler ve görevler okunuyor, imzalar denetleniyor...</value>
+  </data>
+  <data name="Real-time protection" xml:space="preserve">
+    <value>Gerçek zamanlı koruma</value>
+  </data>
+  <data name="Rule" xml:space="preserve">
+    <value>Kural</value>
+  </data>
+  <data name="Run As" xml:space="preserve">
+    <value>Çalıştıran Hesap</value>
+  </data>
+  <data name="Running mode" xml:space="preserve">
+    <value>Çalışma modu</value>
+  </data>
+  <data name="Scheduled tasks" xml:space="preserve">
+    <value>Zamanlanmış görevler</value>
+  </data>
+  <data name="Services" xml:space="preserve">
+    <value>Servisler</value>
+  </data>
+  <data name="Services and scheduled tasks, with unsigned and suspicious ones marked." xml:space="preserve">
+    <value>Servisler ve zamanlanmış görevler; imzasız ve şüpheli olanlar işaretli.</value>
+  </data>
+  <data name="Services and Tasks" xml:space="preserve">
+    <value>Servisler ve Görevler</value>
+  </data>
+  <data name="Signature" xml:space="preserve">
+    <value>İmza</value>
+  </data>
+  <data name="Signature version" xml:space="preserve">
+    <value>İmza sürümü</value>
+  </data>
+  <data name="Signatures updated" xml:space="preserve">
+    <value>İmzalar güncellendi</value>
+  </data>
+  <data name="Signed" xml:space="preserve">
+    <value>İmzalı</value>
+  </data>
+  <data name="Signer" xml:space="preserve">
+    <value>İmzalayan</value>
+  </data>
+  <data name="Start Type" xml:space="preserve">
+    <value>Başlangıç Türü</value>
+  </data>
+  <data name="Tamper protection" xml:space="preserve">
+    <value>Kurcalama koruması</value>
+  </data>
+  <data name="Task" xml:space="preserve">
+    <value>Görev</value>
+  </data>
+  <data name="Triggers" xml:space="preserve">
+    <value>Tetikleyiciler</value>
+  </data>
+  <data name="Warnings" xml:space="preserve">
+    <value>Uyarılar</value>
+  </data>
+  <data name="Yes" xml:space="preserve">
+    <value>Evet</value>
+  </data>
+  <data name="value:Running" xml:space="preserve">
+    <value>Çalışıyor</value>
+  </data>
+  <data name="value:Paused" xml:space="preserve">
+    <value>Duraklatıldı</value>
+  </data>
+  <data name="value:Start Pending" xml:space="preserve">
+    <value>Başlatılıyor</value>
+  </data>
+  <data name="value:Stop Pending" xml:space="preserve">
+    <value>Durduruluyor</value>
+  </data>
+  <data name="value:Continue Pending" xml:space="preserve">
+    <value>Devam ettiriliyor</value>
+  </data>
+  <data name="value:Pause Pending" xml:space="preserve">
+    <value>Duraklatılıyor</value>
+  </data>
+  <data name="value:Automatic" xml:space="preserve">
+    <value>Otomatik</value>
+  </data>
+  <data name="value:Automatic (delayed)" xml:space="preserve">
+    <value>Otomatik (gecikmeli)</value>
+  </data>
+  <data name="value:Manual" xml:space="preserve">
+    <value>El ile</value>
+  </data>
+  <data name="value:Boot" xml:space="preserve">
+    <value>Önyükleme</value>
+  </data>
+  <data name="value:Signed" xml:space="preserve">
+    <value>İmzalı</value>
+  </data>
+  <data name="value:Signed (catalog)" xml:space="preserve">
+    <value>İmzalı (katalog)</value>
+  </data>
+  <data name="value:Unsigned" xml:space="preserve">
+    <value>İmzasız</value>
+  </data>
+  <data name="value:Invalid signature" xml:space="preserve">
+    <value>Geçersiz imza</value>
+  </data>
+  <data name="value:File not found" xml:space="preserve">
+    <value>Dosya bulunamadı</value>
+  </data>
+  <data name="value:Runs from a user-writable folder" xml:space="preserve">
+    <value>Kullanıcının yazabildiği bir klasörden çalışıyor</value>
+  </data>
+  <data name="value:Unquoted path with spaces" xml:space="preserve">
+    <value>Boşluklu ve tırnaksız yol</value>
+  </data>
+  <data name="value:Encoded or downloaded command" xml:space="preserve">
+    <value>Kodlanmış veya indiren komut</value>
+  </data>
+  <data name="value:Queued" xml:space="preserve">
+    <value>Kuyrukta</value>
+  </data>
+  <data name="value:Ready" xml:space="preserve">
+    <value>Hazır</value>
+  </data>
+  <data name="value:Not yet run" xml:space="preserve">
+    <value>Henüz çalışmadı</value>
+  </data>
+  <data name="value:Success" xml:space="preserve">
+    <value>Başarılı</value>
+  </data>
+  <data name="value:Terminated" xml:space="preserve">
+    <value>Sonlandırıldı</value>
+  </data>
+  <data name="value:On an event" xml:space="preserve">
+    <value>Bir olayda</value>
+  </data>
+  <data name="value:One time" xml:space="preserve">
+    <value>Bir kez</value>
+  </data>
+  <data name="value:Daily" xml:space="preserve">
+    <value>Günlük</value>
+  </data>
+  <data name="value:Weekly" xml:space="preserve">
+    <value>Haftalık</value>
+  </data>
+  <data name="value:Monthly" xml:space="preserve">
+    <value>Aylık</value>
+  </data>
+  <data name="value:On idle" xml:space="preserve">
+    <value>Boşta</value>
+  </data>
+  <data name="value:At task creation" xml:space="preserve">
+    <value>Görev oluşturulunca</value>
+  </data>
+  <data name="value:At startup" xml:space="preserve">
+    <value>Başlangıçta</value>
+  </data>
+  <data name="value:At logon" xml:space="preserve">
+    <value>Oturum açılınca</value>
+  </data>
+  <data name="value:On session change" xml:space="preserve">
+    <value>Oturum değişince</value>
+  </data>
+  <data name="value:Custom" xml:space="preserve">
+    <value>Özel</value>
+  </data>
+  <data name="value:Domain" xml:space="preserve">
+    <value>Etki alanı</value>
+  </data>
+  <data name="value:Private" xml:space="preserve">
+    <value>Özel ağ</value>
+  </data>
+  <data name="value:Public" xml:space="preserve">
+    <value>Ortak ağ</value>
+  </data>
+  <data name="value:All" xml:space="preserve">
+    <value>Tümü</value>
+  </data>
+  <data name="value:Block" xml:space="preserve">
+    <value>Engelle</value>
+  </data>
+  <data name="value:Allow" xml:space="preserve">
+    <value>İzin ver</value>
+  </data>
+  <data name="value:Normal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="value:Passive Mode" xml:space="preserve">
+    <value>Pasif mod</value>
+  </data>
+  <data name="value:EDR Block Mode" xml:space="preserve">
+    <value>EDR engelleme modu</value>
+  </data>
+  <data name="value:SxS Passive Mode" xml:space="preserve">
+    <value>Yan yana pasif mod</value>
+  </data>
+  <data name="value:Low" xml:space="preserve">
+    <value>Düşük</value>
+  </data>
+  <data name="value:Moderate" xml:space="preserve">
+    <value>Orta</value>
+  </data>
+  <data name="value:High" xml:space="preserve">
+    <value>Yüksek</value>
+  </data>
+  <data name="value:Severe" xml:space="preserve">
+    <value>Ciddi</value>
+  </data>
+  <data name="value:Detected" xml:space="preserve">
+    <value>Tespit edildi</value>
+  </data>
+  <data name="value:Cleaned" xml:space="preserve">
+    <value>Temizlendi</value>
+  </data>
+  <data name="value:Quarantined" xml:space="preserve">
+    <value>Karantinaya alındı</value>
+  </data>
+  <data name="value:Removed" xml:space="preserve">
+    <value>Kaldırıldı</value>
+  </data>
+  <data name="value:Allowed" xml:space="preserve">
+    <value>İzin verildi</value>
+  </data>
+  <data name="value:Blocked" xml:space="preserve">
+    <value>Engellendi</value>
+  </data>
+  <data name="value:Quarantine failed" xml:space="preserve">
+    <value>Karantina başarısız</value>
+  </data>
+  <data name="value:Remove failed" xml:space="preserve">
+    <value>Kaldırma başarısız</value>
+  </data>
+  <data name="value:Allow failed" xml:space="preserve">
+    <value>İzin verme başarısız</value>
+  </data>
+  <data name="value:Abandoned" xml:space="preserve">
+    <value>Bırakıldı</value>
+  </data>
+  <data name="value:Block failed" xml:space="preserve">
+    <value>Engelleme başarısız</value>
+  </data>
+  <data name="value:Not configured correctly" xml:space="preserve">
+    <value>Doğru yapılandırılmamış</value>
+  </data>
+  <data name="value:Driver may be corrupted" xml:space="preserve">
+    <value>Sürücü bozuk olabilir</value>
+  </data>
+  <data name="value:Cannot start" xml:space="preserve">
+    <value>Başlatılamıyor</value>
+  </data>
+  <data name="value:Not enough free resources" xml:space="preserve">
+    <value>Yeterli boş kaynak yok</value>
+  </data>
+  <data name="value:Needs a restart" xml:space="preserve">
+    <value>Yeniden başlatma gerekiyor</value>
+  </data>
+  <data name="value:Drivers need reinstalling" xml:space="preserve">
+    <value>Sürücüler yeniden yüklenmeli</value>
+  </data>
+  <data name="value:Registry configuration is damaged" xml:space="preserve">
+    <value>Kayıt defteri yapılandırması bozuk</value>
+  </data>
+  <data name="value:Being removed" xml:space="preserve">
+    <value>Kaldırılıyor</value>
+  </data>
+  <data name="value:Not present or not working" xml:space="preserve">
+    <value>Takılı değil veya çalışmıyor</value>
+  </data>
+  <data name="value:No driver installed" xml:space="preserve">
+    <value>Sürücü yüklü değil</value>
+  </data>
+  <data name="value:Disabled by the firmware" xml:space="preserve">
+    <value>Bellenim tarafından devre dışı</value>
+  </data>
+  <data name="value:Not working properly" xml:space="preserve">
+    <value>Düzgün çalışmıyor</value>
+  </data>
+  <data name="value:Driver service is disabled" xml:space="preserve">
+    <value>Sürücü servisi devre dışı</value>
+  </data>
+  <data name="value:Driver cannot be loaded" xml:space="preserve">
+    <value>Sürücü yüklenemiyor</value>
+  </data>
+  <data name="value:Stopped after reporting problems" xml:space="preserve">
+    <value>Sorun bildirdiği için durduruldu</value>
+  </data>
+  <data name="value:Not connected" xml:space="preserve">
+    <value>Bağlı değil</value>
+  </data>
+  <data name="value:Driver blocked from starting" xml:space="preserve">
+    <value>Sürücünün başlaması engellendi</value>
+  </data>
+  <data name="value:Driver signature cannot be verified" xml:space="preserve">
+    <value>Sürücü imzası doğrulanamıyor</value>
+  </data>
+  <data name="value:Computer" xml:space="preserve">
+    <value>Bilgisayar</value>
+  </data>
+  <data name="value:Processor" xml:space="preserve">
+    <value>İşlemci</value>
+  </data>
+  <data name="value:Memory" xml:space="preserve">
+    <value>Bellek</value>
+  </data>
+  <data name="value:Memory module" xml:space="preserve">
+    <value>Bellek modülü</value>
+  </data>
+  <data name="value:Motherboard" xml:space="preserve">
+    <value>Anakart</value>
+  </data>
+  <data name="value:BIOS" xml:space="preserve">
+    <value>BIOS</value>
+  </data>
+  <data name="value:Graphics" xml:space="preserve">
+    <value>Ekran kartı</value>
+  </data>
+  <data name="value:Disk" xml:space="preserve">
+    <value>Disk</value>
+  </data>
+  <data name="value:Idle" xml:space="preserve">
+    <value>Boşta</value>
+  </data>
   <data name="...and {0} more" xml:space="preserve">
     <value>...ve {0} tane daha</value>
   </data>

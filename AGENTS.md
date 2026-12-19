@@ -25,16 +25,22 @@ WindowsUtils.Core/       # class library (net11.0, no WinForms): reusable logic
 ├── IO/RecycleBin.cs      # send to Recycle Bin via shell, asks before permanent delete
 ├── IO/TempCleaner.cs     # temp/cache cleanup over a fixed list of safe folders: measure, then delete files older than 24 h; Clean returns Result and deletes by handle
 ├── IO/BuildArtifactCleaner.cs # .NET bin/obj output folders next to project files: scan, then safe permanent delete (skips reparse points); Clean returns Result
+├── Security/FileSignature.cs # Authenticode check via WinVerifyTrust: embedded signature, then system catalogs (no revocation, no UI); structs written at pointer-size-aware offsets
+├── Security/ExecutablePaths.cs # service/task command line -> file that runs (quotes, \SystemRoot, PATH), unquoted-path and user-writable-folder checks
 ├── Net/NetworkInfo.cs    # network adapters + ping
 ├── Net/TcpTraceroute.cs  # TCP traceroute: TTL-stepped SYN probes + ICMP hop mapping (needs admin)
 ├── Net/FirewallRules.cs  # enabled inbound allow rules with TCP/UDP ports via HNetCfg.FwPolicy2 COM (read-only)
 ├── Net/OpenPorts.cs      # TCP/UDP listeners + connections with owning PID (iphlpapi GetExtendedTcp/UdpTable, IPv4+IPv6, read as raw bytes); returns Result
 ├── Net/SchannelProtocols.cs # SSL 3.0/TLS 1.0-1.3 client+server state from SCHANNEL\Protocols registry keys, else the OS-build default (read-only); returns Result
 ├── Net/TlsProbe.cs      # TLS handshake with host:port (SslStream, OS protocol defaults, no revocation check): version, cipher suite, certificate + chain; host validated, returns Result
+├── Net/FirewallStatus.cs # firewall state per profile (HNetCfg.FwPolicy2) + inbound allow rules matched to listening ports; returns Result
 ├── Logging/FileLoggerProvider.cs # ILoggerProvider writing to a daily rolling file under %AppData%\WindowsUtils\logs
 ├── Logging/AppLog.cs     # process-wide logger factory accessor (AppLog.Logger<T>()) + log directory
 ├── SystemInfo/InstalledPrograms.cs # installed programs from the Uninstall keys (HKLM 64/32-bit + HKCU), read-only
 ├── SystemInfo/StartupPrograms.cs # registry Run/RunOnce entries (read-only)
+├── SystemInfo/ServicesAndTasks.cs # services (Win32_Service, svchost -> ServiceDll) and scheduled tasks (Schedule.Service COM) with signature + suspicion warnings; returns Result
+├── SystemInfo/DefenderStatus.cs # Microsoft Defender status + threat history (root\Microsoft\Windows\Defender WMI), other AV from SecurityCenter2; returns Result
+├── SystemInfo/HardwareReport.cs # drivers (Win32_PnPSignedDriver), problem devices (ConfigManagerErrorCode), hardware summary; returns Result
 ├── SystemInfo/LocalUsers.cs # local user accounts via netapi32 NetUserEnum (read-only)
 ├── SystemInfo/UserManagement.cs # create/delete local users via netapi32 (needs admin), as a Result railway with rollback; UI-only, not exposed to AI Chat
 ├── SystemInfo/RuntimeInstallation.cs # shared record + probe helpers (PATH search, link resolution, version sort) for the runtime detectors
@@ -74,7 +80,7 @@ WindowsUtils/            # WinForms app (net11.0-windows), references Core
     └── *Control.cs       # one self-contained UserControl per utility
 ```
 
-Current utilities: System Information, Update History, Event Log Summary, Disk Info, Disk Health, Network Info, TCP Traceroute, Firewall Ports, Open Ports, TLS Settings, File Hash Calculator, Environment Variables, Battery and Power, Installed Programs, Startup Programs, Local Users, Folder Size Analyzer, Largest Files, Duplicate Files, Temp Cleaner, Build Cleaner, AI Chat. (Process Manager existed but was removed — do not re-add unless asked.)
+Current utilities: System Information, Update History, Event Log Summary, Disk Info, Disk Health, Network Info, TCP Traceroute, Firewall Ports, Open Ports, Firewall and Defender, TLS Settings, File Hash Calculator, Environment Variables, Battery and Power, Battery, Drivers and Hardware, Installed Programs, Startup Programs, Services and Tasks, Local Users, Folder Size Analyzer, Largest Files, Duplicate Files, Temp Cleaner, Build Cleaner, AI Chat. (Process Manager existed but was removed — do not re-add unless asked.)
 
 ## Conventions
 
