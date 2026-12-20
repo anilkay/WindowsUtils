@@ -9,6 +9,8 @@ namespace WindowsUtils.Cli;
 // nothing is changed — destructive actions stay in the GUI only. Long scans stop with Ctrl+C.
 static class Program
 {
+    private const string MissingHost = "Missing host.";
+
     private sealed record Command(
         string Name,
         string[] Aliases,
@@ -65,6 +67,20 @@ static class Program
                 ? Fail("Missing file.", "lock <file>")
                 : Ok(PcTools.GetFileLocks(a[0], ct))),
 
+        new("hosts", [], "hosts", "Windows hosts file entries and content.",
+            (_, _) => Ok(PcTools.GetHostsFile())),
+
+        new("dnscache", ["dns"], "dnscache [filter] [n]", "Entries in the Windows DNS client cache.",
+            (a, _) => Respond(OptionalInt(a, 1, "count", 100).Map(n => PcTools.GetDnsCache(a.Length > 0 ? a[0] : "", n)))),
+
+        new("resolve", ["nslookup"], "resolve <host>", "Resolve a host name or IP address (DNS lookup).",
+            async (a, ct) =>
+            {
+                if (a.Length == 0)
+                    return Error(MissingHost, "resolve <host>");
+                return Print(await PcTools.ResolveHost(a[0], ct));
+            }),
+
         new("updates", ["wu"], "updates [n] [--failed]", "Windows Update history, newest first.",
             (a, _) =>
             {
@@ -90,7 +106,7 @@ static class Program
             async (a, ct) =>
             {
                 if (a.Length == 0)
-                    return Error("Missing host.", "ping <host> [n]");
+                    return Error(MissingHost, "ping <host> [n]");
                 var n = OptionalInt(a, 1, "count", 4);
                 if (n.IsFailed)
                     return Error(n.Errors[0].Message);
@@ -123,7 +139,7 @@ static class Program
 
                 var args = positional.ToArray();
                 if (args.Length == 0)
-                    return Error("Missing host.", "traceroute <host> [port] [hops] [--no-names] [--timeout ms]");
+                    return Error(MissingHost, "traceroute <host> [port] [hops] [--no-names] [--timeout ms]");
                 var limits = OptionalInt(args, 1, "port", 80)
                     .Bind(port => OptionalInt(args, 2, "hops", 10).Map(hops => (Port: port, Hops: hops)));
                 if (limits.IsFailed)
@@ -138,7 +154,7 @@ static class Program
             async (a, ct) =>
             {
                 if (a.Length == 0)
-                    return Error("Missing host.", "tlscheck <host> [port]");
+                    return Error(MissingHost, "tlscheck <host> [port]");
                 var port = OptionalInt(a, 1, "port", 443);
                 if (port.IsFailed)
                     return Error(port.Errors[0].Message);

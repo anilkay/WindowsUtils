@@ -31,6 +31,7 @@ New releases are built by GitHub Actions whenever a `v*` tag is pushed. To cut o
 | **Firewall Ports** | TCP/UDP ports opened by enabled inbound Windows Firewall rules |
 | **Open Ports** | Listening TCP/UDP ports and active connections with the owning process, like `netstat -ano` |
 | **File Locks** | Processes that have a selected file open (Windows Restart Manager), with PID, service and application name; read-only |
+| **Hosts and DNS** | View and edit the Windows hosts file (backup before saving, needs Administrator), filter and flush the DNS client cache, and resolve host names |
 | **File Hash Calculator** | MD5 / SHA-1 / SHA-256 / SHA-512 with hash verification |
 | **Environment Variables** | Browse User / Machine / Process variables |
 | **Battery and Power** | Charge, charging state, battery health (full vs design capacity), cycle count and the active power plan |

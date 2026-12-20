@@ -266,6 +266,11 @@ public sealed class ChatSession
             nameof(PcTools.PingHost) =>
                 $"The AI model wants to ping this host:\n\n{ArgOr("host", "?")} ({ArgOr("count", "4")} tries)\n\n"
                 + $"Resolving the name and the probes leave this PC over the network; the result goes to {destination}.",
+            // A DNS query carries the host name to the configured resolver, so a model can smuggle data
+            // out in the name: show it like the ping/trace/TLS hosts before the lookup leaves this PC.
+            nameof(PcTools.ResolveHost) =>
+                $"The AI model wants to resolve this host name over DNS:\n\n{ArgOr("host", "?")}\n\n"
+                + $"The lookup leaves this PC over the network; the addresses go to {destination}.",
             nameof(PcTools.TraceTcpRoute) =>
                 $"The AI model wants to trace the route to this host over TCP:\n\n{ArgOr("host", "?")} "
                 + $"(port {ArgOr("port", "80")}, up to {ArgOr("maxHops", "10")} hops)\n\n"

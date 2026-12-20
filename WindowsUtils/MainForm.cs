@@ -44,6 +44,7 @@ public class MainForm : Form
             (L.T("Firewall Ports"), "\uE72E", L.T("TCP/UDP ports opened by enabled inbound firewall rules."), () => new FirewallPortsControl()),
             (L.T("Open Ports"), "\uE839", L.T("Listening ports and connections with the owning process."), () => new OpenPortsControl()),
             (L.T("TLS Settings"), "\uEA18", L.T("SSL/TLS versions enabled in Windows, and a server's TLS version and certificate."), () => new TlsSettingsControl()),
+            (L.T("Hosts and DNS"), "\uE909", L.T("Edit the hosts file, see and flush the DNS cache, and resolve hosts."), () => new HostsDnsControl()),
         ]),
         (L.T("Apps and accounts"), [
             (L.T("Installed Programs"), "\uE71D", L.T("Installed programs with size and install date."), () => new InstalledProgramsControl()),
