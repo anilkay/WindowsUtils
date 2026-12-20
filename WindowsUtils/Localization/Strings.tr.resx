@@ -1849,12 +1849,6 @@
   <data name="value:Go module download cache and build cache (downloaded and rebuilt again)." xml:space="preserve">
     <value>Go modül indirme ve derleme önbelleği (yeniden indirilir ve derlenir).</value>
   </data>
-  <data name="value:Maven" xml:space="preserve">
-    <value>Maven</value>
-  </data>
-  <data name="value:Local Maven repository (~/.m2/repository); artifacts are downloaded again." xml:space="preserve">
-    <value>Yerel Maven deposu (~/.m2/repository); yapıtlar yeniden indirilir.</value>
-  </data>
   <data name="value:Gradle" xml:space="preserve">
     <value>Gradle</value>
   </data>
@@ -1870,7 +1864,7 @@
   <data name="value:Pub" xml:space="preserve">
     <value>Pub</value>
   </data>
-  <data name="value:Hosted and git packages (pub get downloads them again; activated tools are kept)." xml:space="preserve">
-    <value>İndirilen ve git paketleri (pub get bunları yeniden indirir; etkinleştirilmiş araçlar korunur).</value>
+  <data name="value:Hosted and git packages (pub get fetches them again; globally activated tools may need re-activating)." xml:space="preserve">
+    <value>İndirilen ve git paketleri (pub get bunları yeniden indirir; genel etkinleştirilmiş araçların yeniden etkinleştirilmesi gerekebilir).</value>
   </data>
 </root>

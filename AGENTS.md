@@ -25,7 +25,7 @@ WindowsUtils.Core/       # class library (net11.0, no WinForms): reusable logic
 ├── IO/RecycleBin.cs      # send to Recycle Bin via shell, asks before permanent delete
 ├── IO/SafeCleanup.cs     # shared hardened deletion engine for fixed safe folders (root validation rejects protected/user-data folders and their parents, handle-based delete, optional read-only clear); used by TempCleaner and DevCacheCleaner
 ├── IO/TempCleaner.cs     # temp/cache cleanup over a fixed list of safe folders (incl. Windows Update download cache): measure, then delete files older than 24 h; Clean returns Result and deletes by handle
-├── IO/DevCacheCleaner.cs # developer package cache folders (NuGet, npm, pnpm, Yarn, pip, uv, Poetry, Cargo, Go, Maven, Gradle, Composer, Pub); env overrides only when the folder name looks like that cache, else the default folder; measure and delete all cache files safely; returns Result
+├── IO/DevCacheCleaner.cs # developer package cache folders (NuGet, npm, pnpm, Yarn, pip, uv, Poetry, Cargo, Go, Gradle, Composer, Pub); env overrides only when the folder name looks like that cache, else the default folder; measure and delete all cache files safely; returns Result
 ├── IO/BuildArtifactCleaner.cs # .NET bin/obj output folders next to project files: scan, then safe permanent delete (skips reparse points); Clean returns Result
 ├── IO/FileLocks.cs       # processes that have a file open via the Restart Manager (RmStartSession/RmRegisterResources/RmGetList); raw-byte parsing; returns Result
 ├── Net/NetworkInfo.cs    # network adapters + ping

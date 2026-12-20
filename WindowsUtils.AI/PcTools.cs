@@ -336,7 +336,7 @@ public static class PcTools
     });
 
     [Description("Reports how much space developer package caches take (NuGet, npm, pnpm, Yarn, pip, uv, Poetry, Cargo, "
-        + "Go, Maven, Gradle, Composer, Pub), with file counts and folders. Read-only: it never deletes anything; "
+        + "Go, Gradle, Composer, Pub), with file counts and folders. Read-only: it never deletes anything; "
         + "cleaning is done by the user on the Dev Cache Cleaner screen.")]
     public static string GetDevCacheSizes(CancellationToken cancellationToken = default) => Run(() =>
     {

@@ -3,7 +3,7 @@ using FluentResults;
 namespace WindowsUtils.Core.IO;
 
 /// <summary>
-/// Developer package manager caches (NuGet, npm, pnpm, Yarn, pip, uv, Poetry, Cargo, Go, Maven, Gradle,
+/// Developer package manager caches (NuGet, npm, pnpm, Yarn, pip, uv, Poetry, Cargo, Go, Gradle,
 /// Composer, Pub) in their default folders, or the folder their documented environment variable names.
 /// An environment override is only used when its folder name looks like that cache (like
 /// <see cref="TempCleaner"/> does for %TEMP%), so NUGET_PACKAGES=C:\Users or COMPOSER_CACHE_DIR=%APPDATA%
@@ -54,13 +54,11 @@ public static class DevCacheCleaner
             new("Go", "Go module download cache and build cache (downloaded and rebuilt again).",
                 Roots(EnvCache("GOMODCACHE", "mod", "gomodcache", "go", "cache") ?? Path.Combine(goPath, "pkg", "mod"),
                       EnvCache("GOCACHE", "go-build", "build", "gocache", "go", "cache") ?? Path.Combine(local, "go-build"))),
-            new("Maven", "Local Maven repository (~/.m2/repository); artifacts are downloaded again.",
-                Roots(Path.Combine(profile, ".m2", "repository"))),
             new("Gradle", "Gradle caches and wrapper distributions (downloaded again when needed).",
                 Roots(Path.Combine(gradleHome, "caches"), Path.Combine(gradleHome, "wrapper", "dists"))),
             new("Composer", "Composer package cache (downloaded again when needed).",
                 Roots(EnvCache("COMPOSER_CACHE_DIR", "composer", "cache") ?? Path.Combine(local, "Composer"))),
-            new("Pub", "Hosted and git packages (pub get downloads them again; activated tools are kept).",
+            new("Pub", "Hosted and git packages (pub get fetches them again; globally activated tools may need re-activating).",
                 Roots(Path.Combine(pubCache, "hosted"), Path.Combine(pubCache, "git"),
                       Path.Combine(roaming, "Pub", "Cache", "hosted"), Path.Combine(roaming, "Pub", "Cache", "git"))),
         };
