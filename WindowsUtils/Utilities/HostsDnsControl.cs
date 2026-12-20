@@ -32,6 +32,8 @@ public class HostsDnsControl : UtilityControl
         _hostsBox.Multiline = true;
         _hostsBox.WordWrap = false;
         _hostsBox.ScrollBars = ScrollBars.Both;
+        _hostsBox.MaxLength = 0; // ad-blocking hosts files can be several MB; the 32,767 default would cut them
+        _hostsBox.AcceptsReturn = true;
         _hostsBox.Font = Theme.MonoFont;
         _hostsBox.AccessibleName = L.T("Hosts file content");
         _hostsBox.HandleCreated += (_, _) => ChatTranscriptView.UseDarkScrollBars(_hostsBox);
