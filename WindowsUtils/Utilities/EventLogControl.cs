@@ -40,33 +40,15 @@ public class EventLogControl : UtilityControl
         _table.Columns.Add("EventIds", typeof(string));
         _table.Columns.Add("Message", typeof(string));
 
-        var topPanel = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            Height = 46,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            Padding = new Padding(4),
-        };
-
         foreach (var (text, _) in Periods)
             _periodBox.Items.Add(text);
         _periodBox.SelectedIndex = 1;
-
-        _refreshButton.Margin = new Padding(4, 6, 4, 4);
-        _periodBox.Margin = new Padding(4, 8, 4, 4);
-        _includeWarnings.Margin = new Padding(12, 11, 4, 4);
-        _statusLabel.AutoSize = true;
-        _statusLabel.Margin = new Padding(12, 12, 4, 4);
 
         _refreshButton.Click += async (_, _) => await LoadAsync();
         _periodBox.SelectionChangeCommitted += async (_, _) => await LoadAsync();
         _includeWarnings.CheckedChanged += async (_, _) => await LoadAsync();
 
-        topPanel.Controls.Add(_refreshButton.AsAccent());
-        topPanel.Controls.Add(_periodBox);
-        topPanel.Controls.Add(_includeWarnings);
-        topPanel.Controls.Add(_statusLabel);
+        var topPanel = CreateToolbar(_refreshButton.AsAccent(), _periodBox, _includeWarnings, _statusLabel);
 
         _grid = CreateGrid();
         _grid.AutoGenerateColumns = false;

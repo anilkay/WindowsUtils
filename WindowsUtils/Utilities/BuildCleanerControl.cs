@@ -18,23 +18,9 @@ public class BuildCleanerControl : UtilityControl
     public BuildCleanerControl()
     {
         // ---- Top toolbar: repository folder + scan ----
-        var topPanel = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            Height = 46,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            Padding = new Padding(4),
-        };
-
         _pathBox.Width = 420;
-        _pathBox.Margin = new Padding(4, 8, 4, 4);
         _pathBox.Text = BuildArtifactCleaner.DefaultRoot;
-        var browseButton = new Button { Text = L.T("Browse..."), AutoSize = true, Margin = new Padding(4, 6, 4, 4) };
-        _scanButton.Margin = new Padding(4, 6, 4, 4);
-        _cancelButton.Margin = new Padding(4, 6, 4, 4);
-        _statusLabel.AutoSize = true;
-        _statusLabel.Margin = new Padding(12, 12, 4, 4);
+        var browseButton = new Button { Text = L.T("Browse..."), AutoSize = true };
 
         browseButton.Click += (_, _) =>
         {
@@ -56,11 +42,8 @@ public class BuildCleanerControl : UtilityControl
             }
         };
 
-        topPanel.Controls.Add(new Label { Text = L.T("Repos:"), AutoSize = true, Margin = new Padding(4, 12, 4, 4) });
-        topPanel.Controls.Add(_pathBox);
-        topPanel.Controls.Add(browseButton);
-        topPanel.Controls.Add(_scanButton.AsAccent());
-        topPanel.Controls.Add(_cancelButton);
+        var topPanel = CreateToolbar(new Label { Text = L.T("Repos:") }, _pathBox, browseButton,
+            _scanButton.AsAccent(), _cancelButton);
 
         // ---- Grid: one row per bin/obj folder, ticked by default ----
         _grid = CreateGrid();
@@ -90,31 +73,12 @@ public class BuildCleanerControl : UtilityControl
         };
 
         // ---- Bottom toolbar: open / delete + status ----
-        var bottomPanel = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Bottom,
-            Height = 46,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            Padding = new Padding(4),
-        };
-        var openButton = new Button { Text = L.T("Open in Explorer"), AutoSize = true, Margin = new Padding(4, 6, 4, 4) };
-        _cleanButton.Margin = new Padding(4, 6, 4, 4);
-        _statusLabel.Margin = new Padding(12, 12, 4, 4);
+        var openButton = new Button { Text = L.T("Open in Explorer"), AutoSize = true };
         openButton.Click += (_, _) => OpenSelectedInExplorer();
         _cleanButton.Click += async (_, _) => await DeleteAsync();
-        bottomPanel.Controls.Add(openButton);
-        bottomPanel.Controls.Add(_cleanButton.AsAccent());
-        bottomPanel.Controls.Add(_statusLabel);
+        var bottomPanel = CreateActionBar(openButton, _cleanButton.AsAccent(), _statusLabel);
 
-        var note = new Label
-        {
-            Dock = DockStyle.Bottom,
-            Height = 26,
-            Text = L.T("Only bin and obj folders next to a project file are deleted. Permanent (not the Recycle Bin); the next build recreates them."),
-            TextAlign = ContentAlignment.MiddleLeft,
-            Padding = new Padding(6, 0, 0, 0),
-        };
+        var note = CreateNote(L.T("Only bin and obj folders next to a project file are deleted. Permanent (not the Recycle Bin); the next build recreates them."));
 
         Controls.Add(_grid);
         Controls.Add(bottomPanel);

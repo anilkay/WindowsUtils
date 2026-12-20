@@ -35,14 +35,29 @@ public static class Theme
     public static Color Success { get; private set; }
     public static Color Danger { get; private set; }
     public static Color DangerBackground { get; private set; }
+    public static Color Blue => IsDark ? Hex(0x73BBFF) : Hex(0x196DE8);
+    public static Color Violet => IsDark ? Hex(0xB09BFF) : Hex(0x7853E6);
+    public static Color Teal => IsDark ? Hex(0x48D6CD) : Hex(0x008A80);
+    public static Color Amber => IsDark ? Hex(0xFFC672) : Hex(0xC57900);
+    public static Color Rose => IsDark ? Hex(0xFF97AD) : Hex(0xD5416C);
+    public static Color HeroStart => IsDark ? Hex(0x1C304E) : Hex(0xE8F4FF);
+    public static Color HeroEnd => IsDark ? Hex(0x333264) : Hex(0xD5DBFF);
+    public static Color HeaderFill => Blend(Surface, Background, .66);
 
     public static Font BodyFont { get; } = new("Segoe UI", 10F);
     public static Font SemiboldFont { get; } = new("Segoe UI Semibold", 10F);
-    public static Font AppTitleFont { get; } = new("Segoe UI Semibold", 11F);
-    public static Font TitleFont { get; } = new("Segoe UI Semibold", 20F);
+    public static Font AppTitleFont { get; } = new("Segoe UI", 13F, FontStyle.Bold);
+    public static Font TitleFont { get; } = new("Segoe UI", 20F, FontStyle.Bold);
+    public static Font HeadingFont { get; } = new("Segoe UI Semibold", 14F);
+    public static Font MetricFont { get; } = new("Segoe UI Semibold", 17F);
+    public static Font TileFont { get; } = new("Segoe UI Semibold", 11F);
+    public static Font SmallFont { get; } = new("Segoe UI", 9.5F);
+    public static Font CaptionFont { get; } = new("Segoe UI Semibold", 8.5F);
     public static Font MonoFont { get; } = new("Consolas", 10F);
     public static Font IconFont { get; } = new(
         FontFamily.Families.Any(f => f.Name == "Segoe Fluent Icons") ? "Segoe Fluent Icons" : "Segoe MDL2 Assets", 12F);
+    public static Font LargeIconFont { get; } = new(IconFont.FontFamily, 17F);
+    public static Font SmallIconFont { get; } = new(IconFont.FontFamily, 9F);
 
     /// <summary>Reads the color mode chosen via <see cref="Application.SetColorMode"/> and the accent color.</summary>
     public static void Initialize()
@@ -50,38 +65,36 @@ public static class Theme
         IsDark = Application.IsDarkModeEnabled;
         if (IsDark)
         {
-            Background = Hex(0x202020);
-            Surface = Hex(0x2B2B2B);
-            Border = Hex(0x3A3A3A);
-            Text = Hex(0xFFFFFF);
-            SubtleText = Hex(0xC5C5C5);
-            DisabledText = Hex(0x787878);
-            NavHover = Hex(0x2D2D2D);
-            NavSelected = Hex(0x333333);
-            ControlFill = Hex(0x2D2D2D);
-            ControlHover = Hex(0x323232);
-            ControlPressed = Hex(0x272727);
-            ControlBorder = Hex(0x3F3F3F);
-            AccentDisabled = Hex(0x434343);
+            Background = Hex(0x12161F);
+            Surface = Hex(0x1C222E);
+            Border = Hex(0x303B4C);
+            Text = Hex(0xF2F5FC);
+            SubtleText = Hex(0xAFBCD2);
+            DisabledText = Hex(0x8591A6);
+            NavHover = Hex(0x283242);
+            ControlFill = Hex(0x252F40);
+            ControlHover = Hex(0x313D52);
+            ControlPressed = Hex(0x192132);
+            ControlBorder = Hex(0x475269);
+            AccentDisabled = Hex(0x343F51);
             Success = Hex(0x6CCB5F);
             Danger = Hex(0xFF99A4);
             DangerBackground = Hex(0x442726);
         }
         else
         {
-            Background = Hex(0xF3F3F3);
+            Background = Hex(0xF4F7FB);
             Surface = Hex(0xFFFFFF);
-            Border = Hex(0xE5E5E5);
-            Text = Hex(0x1B1B1B);
-            SubtleText = Hex(0x5F5F5F);
-            DisabledText = Hex(0xA0A0A0);
-            NavHover = Hex(0xEAEAEA);
-            NavSelected = Hex(0xE4E4E4);
-            ControlFill = Hex(0xFBFBFB);
-            ControlHover = Hex(0xF6F6F6);
-            ControlPressed = Hex(0xF0F0F0);
-            ControlBorder = Hex(0xE0E0E0);
-            AccentDisabled = Hex(0xC5C5C5);
+            Border = Hex(0xDFE5EE);
+            Text = Hex(0x162139);
+            SubtleText = Hex(0x55657E);
+            DisabledText = Hex(0x79869A);
+            NavHover = Hex(0xF2F5FA);
+            ControlFill = Surface;
+            ControlHover = Hex(0xF2F7FE);
+            ControlPressed = Hex(0xE6EDF7);
+            ControlBorder = Hex(0xCDD6E3);
+            AccentDisabled = Hex(0xDFE5EE);
             Success = Hex(0x0F7B0F);
             Danger = Hex(0xC42B1C);
             DangerBackground = Hex(0xFDE7E9);
@@ -90,8 +103,9 @@ public static class Theme
         Accent = ReadAccentColor(IsDark);
         AccentHover = Blend(Accent, Background, 0.1);
         AccentPressed = Blend(Accent, Background, 0.2);
-        TextOnAccent = Accent.GetBrightness() > 0.55f ? Color.Black : Color.White;
-        Selection = Blend(Surface, Accent, IsDark ? 0.3 : 0.18);
+        TextOnAccent = Accent.GetBrightness() > 0.55f ? Hex(0x0A1526) : Color.White;
+        NavSelected = Blend(Surface, Accent, IsDark ? .17 : .09);
+        Selection = Blend(Surface, Accent, IsDark ? .24 : .12);
     }
 
     /// <summary>Styles all buttons and rich text boxes under <paramref name="root"/>.</summary>
@@ -130,14 +144,14 @@ public static class Theme
         grid.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
         grid.EnableHeadersVisualStyles = false;
         grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-        grid.ColumnHeadersHeight = 38;
+        grid.ColumnHeadersHeight = 40;
         grid.AllowUserToResizeRows = false;
-        grid.RowTemplate.Height = 34;
+        grid.RowTemplate.Height = 36;
         grid.ColumnHeadersDefaultCellStyle = new DataGridViewCellStyle
         {
-            BackColor = Surface,
+            BackColor = HeaderFill,
             ForeColor = SubtleText,
-            SelectionBackColor = Surface,
+            SelectionBackColor = HeaderFill,
             SelectionForeColor = SubtleText,
             Font = SemiboldFont,
             Padding = new Padding(8, 0, 8, 0),
@@ -188,6 +202,8 @@ public static class Theme
         StyledButtons.Add(button, true);
 
         button.FlatStyle = FlatStyle.Flat;
+        button.Cursor = Cursors.Hand;
+        button.Font = SemiboldFont;
         button.FlatAppearance.BorderSize = 0;
         button.Padding = new Padding(10, 2, 10, 2);
         button.MinimumSize = new Size(Math.Max(button.MinimumSize.Width, 84), 32);
@@ -213,7 +229,7 @@ public static class Theme
         if (!button.Enabled)
         {
             fill = accent ? AccentDisabled : ControlFill;
-            text = accent ? (IsDark ? Hex(0xA0A0A0) : Color.White) : DisabledText;
+            text = DisabledText;
         }
         else if (accent)
         {
@@ -229,7 +245,7 @@ public static class Theme
         g.Clear(button.Parent?.BackColor ?? Background);
         g.SmoothingMode = SmoothingMode.AntiAlias;
         var bounds = new RectangleF(0.5f, 0.5f, button.Width - 1.5f, button.Height - 1.5f);
-        using (var path = RoundedRect(bounds, 4))
+        using (var path = RoundedRect(bounds, button.LogicalToDeviceUnits(7)))
         {
             using var brush = new SolidBrush(fill);
             g.FillPath(brush, path);
@@ -270,7 +286,7 @@ public static class Theme
         return dark ? Hex(0x60CDFF) : Hex(0x005FB8);
     }
 
-    private static Color Blend(Color from, Color to, double amount) => Color.FromArgb(
+    internal static Color Blend(Color from, Color to, double amount) => Color.FromArgb(
         (int)(from.R + (to.R - from.R) * amount),
         (int)(from.G + (to.G - from.G) * amount),
         (int)(from.B + (to.B - from.B) * amount));

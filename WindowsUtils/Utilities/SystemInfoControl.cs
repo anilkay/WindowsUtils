@@ -11,6 +11,10 @@ public class SystemInfoControl : UtilityControl
         var grid = CreateGrid();
         grid.Columns.Add("Property", L.T("Property"));
         grid.Columns.Add("Value", L.T("Value"));
+        grid.Columns[0].FillWeight = 28;
+        grid.Columns[0].MinimumWidth = LogicalToDeviceUnits(162);
+        grid.Columns[0].DefaultCellStyle.ForeColor = Theme.SubtleText;
+        grid.Columns[1].FillWeight = 72;
         MakeUnsortable(grid);
 
         foreach (var (name, value) in Collect())

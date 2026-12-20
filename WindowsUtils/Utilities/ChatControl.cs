@@ -13,9 +13,9 @@ public class ChatControl : UtilityControl
 {
     private static ILogger Log => AppLog.Logger<ChatControl>();
 
-    private readonly TextBox _endpointBox = new() { Text = "https://api.openai.com/v1", Width = 260 };
+    private readonly TextBox _endpointBox = new() { Text = "https://api.openai.com/v1", Width = 230 };
     // Editable drop-down: filled from the endpoint's /models list, but any name can still be typed.
-    private readonly ComboBox _modelBox = new() { Text = "gpt-4o-mini", Width = 220, DropDownStyle = ComboBoxStyle.DropDown, MaxDropDownItems = 20 };
+    private readonly ComboBox _modelBox = new() { Text = "gpt-4o-mini", Width = 175, DropDownStyle = ComboBoxStyle.DropDown, MaxDropDownItems = 20 };
     private readonly Button _loadModelsButton = new() { Text = L.T("Load models"), AutoSize = true };
     private readonly TextBox _apiKeyBox = new() { Width = 180, UseSystemPasswordChar = true, PlaceholderText = L.T("API key") };
     private readonly ComboBox _reasoningBox = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 100 };
@@ -46,42 +46,18 @@ public class ChatControl : UtilityControl
 
     public ChatControl()
     {
-        // Two settings rows: connection (endpoint, key) and model options. Each row wraps
-        // on its own when the window is narrow instead of scattering controls across lines.
-        var settingsPanel = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = true,
-            Padding = new Padding(0, 0, 0, 8),
-        };
-
-        foreach (var box in new Control[] { _endpointBox, _apiKeyBox, _reasoningBox })
-            box.Margin = new Padding(4, 6, 12, 4);
-        _modelBox.Margin = new Padding(4, 6, 4, 4);
-        foreach (var button in new[] { _forgetButton, _newChatButton, _clearButton, _exportButton })
-            button.Margin = new Padding(4, 3, 4, 3);
-        _loadModelsButton.Margin = new Padding(4, 3, 12, 3);
-        _mcpButton.Margin = new Padding(4, 3, 4, 3);
-        _rememberCheck.Margin = new Padding(4, 8, 4, 4);
-
-        settingsPanel.Controls.Add(SettingLabel(L.T("Endpoint:")));
-        settingsPanel.Controls.Add(_endpointBox);
-        settingsPanel.Controls.Add(SettingLabel(L.T("API key:")));
-        settingsPanel.Controls.Add(_apiKeyBox);
-        settingsPanel.SetFlowBreak(_apiKeyBox, true);
-        settingsPanel.Controls.Add(SettingLabel(L.T("Model:")));
-        settingsPanel.Controls.Add(_modelBox);
-        settingsPanel.Controls.Add(_loadModelsButton);
+        // Translate only the display text. Persist and send the original option values.
+        _reasoningBox.FormattingEnabled = true;
+        _reasoningBox.Format += (_, e) => e.Value = L.V(e.ListItem as string);
         _reasoningBox.Items.AddRange(["Default", "Minimal", "Low", "Medium", "High"]);
         _reasoningBox.SelectedIndex = 2;
-        settingsPanel.Controls.Add(SettingLabel(L.T("Reasoning:")));
-        settingsPanel.Controls.Add(_reasoningBox);
-        settingsPanel.Controls.Add(_rememberCheck);
-        settingsPanel.Controls.Add(_forgetButton);
-        settingsPanel.Controls.Add(_mcpButton);
+        _endpointBox.AccessibleName = L.T("Endpoint:");
+        var settingsPanel = CreateToolbar(
+            new Label { Text = L.T("Endpoint:") }, _endpointBox,
+            new Label { Text = L.T("API key:") }, _apiKeyBox, _rememberCheck, _forgetButton,
+            new Label { Text = L.T("Model:") }, _modelBox, _loadModelsButton,
+            new Label { Text = L.T("Reasoning:") }, _reasoningBox, _mcpButton);
+        settingsPanel.SetFlowBreak(_forgetButton, true);
 
         _transcript.Dock = DockStyle.Fill;
         // Written once the handle exists, so the text picks up the themed background color.
@@ -123,7 +99,9 @@ public class ChatControl : UtilityControl
         // The key follows the endpoint's host: switching hosts swaps or clears the box, so one
         // endpoint's key can never silently be sent to another.
         _endpointBox.TextChanged += (_, _) => OnEndpointChanged();
-        bottomPanel.Controls.Add(_inputBox);
+        var composer = FrameInput(_inputBox);
+        composer.Dock = DockStyle.Fill;
+        bottomPanel.Controls.Add(composer);
         bottomPanel.Controls.Add(new Panel { Dock = DockStyle.Right, Width = 8 });
         bottomPanel.Controls.Add(_stopButton);
         bottomPanel.Controls.Add(new Panel { Dock = DockStyle.Right, Width = 6 });
@@ -169,9 +147,6 @@ public class ChatControl : UtilityControl
 
         LoadPersistedSettings();
     }
-
-    private static Label SettingLabel(string text) =>
-        new() { Text = text, AutoSize = true, Margin = new Padding(0, 9, 0, 4) };
 
     private void UpdateInputScrollBar()
     {

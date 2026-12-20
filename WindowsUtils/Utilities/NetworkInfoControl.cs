@@ -22,30 +22,16 @@ public class NetworkInfoControl : UtilityControl
         foreach (var adapter in NetworkInfo.GetAdapters())
             grid.Rows.Add(adapter.Name, adapter.Type, L.V(adapter.Status), adapter.IPv4, adapter.IPv6, adapter.Mac);
 
-        var pingPanel = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Bottom,
-            Height = 46,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            Padding = new Padding(4),
-        };
-
         var hostBox = new TextBox
         {
             PlaceholderText = L.T("Host to ping (e.g. 8.8.8.8)"),
             Width = 220,
-            Margin = new Padding(4, 8, 4, 4),
         };
-        var pingButton = new Button { Text = L.T("Ping"), AutoSize = true, Margin = new Padding(4, 6, 4, 4) }.AsAccent();
-        _pingResult.AutoSize = true;
-        _pingResult.Margin = new Padding(12, 10, 4, 4);
+        var pingButton = new Button { Text = L.T("Ping"), AutoSize = true }.AsAccent();
 
         pingButton.Click += async (_, _) => await PingAsync(hostBox.Text.Trim(), pingButton);
 
-        pingPanel.Controls.Add(hostBox);
-        pingPanel.Controls.Add(pingButton);
-        pingPanel.Controls.Add(_pingResult);
+        var pingPanel = CreateActionBar(hostBox, pingButton, _pingResult);
 
         Controls.Add(grid);
         Controls.Add(pingPanel);

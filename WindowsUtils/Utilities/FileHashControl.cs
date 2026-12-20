@@ -22,45 +22,21 @@ public class FileHashControl : UtilityControl
 
     public FileHashControl()
     {
-        var topPanel = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            Height = 46,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            Padding = new Padding(4),
-        };
-
         _pathBox.PlaceholderText = L.T("Select a file...");
         _pathBox.Width = 420;
-        _pathBox.Margin = new Padding(4, 8, 4, 4);
 
-        var browseButton = new Button { Text = L.T("Browse..."), AutoSize = true, Margin = new Padding(4, 6, 4, 4) };
+        var browseButton = new Button { Text = L.T("Browse..."), AutoSize = true };
         _computeButton.Text = L.T("Compute Hashes");
         _computeButton.AutoSize = true;
         _computeButton.AsAccent();
-        _computeButton.Margin = new Padding(4, 6, 4, 4);
 
         browseButton.Click += (_, _) => Browse();
         _computeButton.Click += async (_, _) => await ComputeAsync();
 
-        topPanel.Controls.Add(_pathBox);
-        topPanel.Controls.Add(browseButton);
-        topPanel.Controls.Add(_computeButton);
+        var topPanel = CreateToolbar(_pathBox, browseButton, _computeButton);
 
-        var optionsPanel = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            Height = 30,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            Padding = new Padding(8, 4, 4, 4),
-        };
-        optionsPanel.Controls.Add(new Label { Text = L.T("Algorithms:"), AutoSize = true, Margin = new Padding(4, 4, 4, 4) });
-        optionsPanel.Controls.Add(_md5Check);
-        optionsPanel.Controls.Add(_sha1Check);
-        optionsPanel.Controls.Add(_sha256Check);
-        optionsPanel.Controls.Add(_sha512Check);
+        var optionsPanel = CreateToolbar(new Label { Text = L.T("Algorithms:") }, _md5Check, _sha1Check,
+            _sha256Check, _sha512Check);
 
         var layout = new TableLayoutPanel
         {
@@ -72,7 +48,7 @@ public class FileHashControl : UtilityControl
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 90));
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         for (var i = 0; i < 5; i++)
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
         AddRow(layout, 0, "MD5", _md5Box);
@@ -95,15 +71,17 @@ public class FileHashControl : UtilityControl
         Controls.Add(topPanel);
     }
 
-    private static TextBox MakeReadOnlyBox() => new() { ReadOnly = true, BackColor = SystemColors.Window, Font = Theme.MonoFont };
+    private static TextBox MakeReadOnlyBox() => new() { ReadOnly = true, Font = Theme.MonoFont };
 
-    private static void AddRow(TableLayoutPanel layout, int row, string label, Control control)
+    private static void AddRow(TableLayoutPanel layout, int row, string label, TextBox box)
     {
         layout.Controls.Add(
             new Label { Text = label, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft },
             0, row);
-        control.Anchor = AnchorStyles.Left | AnchorStyles.Right;
-        layout.Controls.Add(control, 1, row);
+        box.AccessibleName = label;
+        var field = FrameInput(box);
+        field.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+        layout.Controls.Add(field, 1, row);
     }
 
     private void Browse()

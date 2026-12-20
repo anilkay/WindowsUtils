@@ -18,36 +18,6 @@ public class TcpTracerouteControl : UtilityControl
 
     public TcpTracerouteControl()
     {
-        var topPanel = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            Height = 84,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = true,
-            Padding = new Padding(4),
-        };
-
-        topPanel.Controls.Add(new Label { Text = L.T("Host:"), AutoSize = true, Margin = new Padding(4, 9, 0, 4) });
-        _hostBox.Margin = new Padding(4, 8, 4, 4);
-        topPanel.Controls.Add(_hostBox);
-        topPanel.Controls.Add(new Label { Text = L.T("Port:"), AutoSize = true, Margin = new Padding(4, 9, 0, 4) });
-        _portBox.Margin = new Padding(4, 8, 4, 4);
-        topPanel.Controls.Add(_portBox);
-        topPanel.Controls.Add(new Label { Text = L.T("Hops:"), AutoSize = true, Margin = new Padding(4, 9, 0, 4) });
-        _hopsBox.Margin = new Padding(4, 8, 4, 4);
-        topPanel.Controls.Add(_hopsBox);
-        topPanel.Controls.Add(new Label { Text = L.T("Timeout (ms):"), AutoSize = true, Margin = new Padding(4, 9, 0, 4) });
-        _timeoutBox.Margin = new Padding(4, 8, 4, 4);
-        topPanel.Controls.Add(_timeoutBox);
-        _dnsCheck.Margin = new Padding(4, 10, 4, 4);
-        topPanel.Controls.Add(_dnsCheck);
-        // Deterministic two-row layout: inputs on row 1, actions on row 2.
-        topPanel.SetFlowBreak(_dnsCheck, true);
-        _traceButton.Margin = new Padding(4, 6, 4, 4);
-        _cancelButton.Margin = new Padding(4, 6, 4, 4);
-        topPanel.Controls.Add(_traceButton.AsAccent());
-        topPanel.Controls.Add(_cancelButton);
-
         _traceButton.Click += async (_, _) => await TraceAsync();
         _cancelButton.Click += (_, _) => _cts?.Cancel();
 
@@ -59,19 +29,15 @@ public class TcpTracerouteControl : UtilityControl
         _grid.Columns.Add("Rtt2", "RTT 2");
         _grid.Columns.Add("Rtt3", "RTT 3");
         MakeUnsortable(_grid);
+        ShowEmptyState(_grid, "\uE774", L.T("Trace a route"),
+            L.T("Enter a host and port to see the route."), _statusLabel);
 
-        _statusLabel.AutoSize = true;
-        _statusLabel.Margin = new Padding(12, 12, 4, 4);
-        topPanel.Controls.Add(_statusLabel);
+        var topPanel = CreateToolbar(new Label { Text = L.T("Host:") }, _hostBox, new Label { Text = L.T("Port:") },
+            _portBox, new Label { Text = L.T("Hops:") }, _hopsBox, new Label { Text = L.T("Timeout (ms):") },
+            _timeoutBox, _dnsCheck, _traceButton.AsAccent(), _cancelButton, _statusLabel);
+        topPanel.SetFlowBreak(_dnsCheck, true);
 
-        var note = new Label
-        {
-            Dock = DockStyle.Bottom,
-            Height = 26,
-            Text = L.T("TCP traceroute needs Administrator privileges (raw socket for ICMP replies)."),
-            TextAlign = ContentAlignment.MiddleLeft,
-            Padding = new Padding(6, 0, 0, 0),
-        };
+        var note = CreateNote(L.T("TCP traceroute needs Administrator privileges (raw socket for ICMP replies)."));
 
         Controls.Add(_grid);
         Controls.Add(note);

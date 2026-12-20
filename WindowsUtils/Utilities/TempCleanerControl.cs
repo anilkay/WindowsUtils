@@ -14,29 +14,11 @@ public class TempCleanerControl : UtilityControl
 
     public TempCleanerControl()
     {
-        var topPanel = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            Height = 46,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            Padding = new Padding(4),
-        };
-
-        _scanButton.Margin = new Padding(4, 6, 4, 4);
-        _cleanButton.Margin = new Padding(4, 6, 4, 4);
-        _cancelButton.Margin = new Padding(4, 6, 4, 4);
-        _statusLabel.AutoSize = true;
-        _statusLabel.Margin = new Padding(12, 12, 4, 4);
-
         _scanButton.Click += async (_, _) => await ScanAsync();
         _cleanButton.Click += async (_, _) => await CleanAsync();
         _cancelButton.Click += (_, _) => _cts?.Cancel();
 
-        topPanel.Controls.Add(_scanButton);
-        topPanel.Controls.Add(_cleanButton.AsAccent());
-        topPanel.Controls.Add(_cancelButton);
-        topPanel.Controls.Add(_statusLabel);
+        var topPanel = CreateToolbar(_scanButton, _cleanButton.AsAccent(), _cancelButton, _statusLabel);
 
         // Unbound grid: only the checkbox column is editable.
         _grid = CreateGrid();
@@ -62,15 +44,8 @@ public class TempCleanerControl : UtilityControl
                 _grid.CommitEdit(DataGridViewDataErrorContexts.Commit);
         };
 
-        var note = new Label
-        {
-            Dock = DockStyle.Bottom,
-            Height = 26,
-            Text = L.F("Only these folders are touched. Files changed in the last {0:0} h or in use are kept. Deletes permanently.",
-                TempCleaner.MinimumAge.TotalHours),
-            TextAlign = ContentAlignment.MiddleLeft,
-            Padding = new Padding(6, 0, 0, 0),
-        };
+        var note = CreateNote(L.F("Only these folders are touched. Files changed in the last {0:0} h or in use are kept. Deletes permanently.",
+                TempCleaner.MinimumAge.TotalHours));
 
         Controls.Add(_grid);
         Controls.Add(note);

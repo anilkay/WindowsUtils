@@ -1630,4 +1630,133 @@
   <data name="value:Critical process" xml:space="preserve">
     <value>Kritik işlem</value>
   </data>
+  <data name="{0:0}%" xml:space="preserve">
+    <value>%{0:0}</value>
+  </data>
+  <data name="{0}, {1}" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="{0}d {1}h {2}m" xml:space="preserve">
+    <value>{0}g {1}sa {2}dk</value>
+  </data>
+  <data name="All tools" xml:space="preserve">
+    <value>Tüm araçlar</value>
+  </data>
+  <data name="Apps and accounts" xml:space="preserve">
+    <value>Uygulamalar ve hesaplar</value>
+  </data>
+  <data name="Clear search" xml:space="preserve">
+    <value>Aramayı temizle</value>
+  </data>
+  <data name="Collapsed" xml:space="preserve">
+    <value>Daraltıldı</value>
+  </data>
+  <data name="Ctrl K" xml:space="preserve">
+    <value>Ctrl K</value>
+  </data>
+  <data name="Expanded" xml:space="preserve">
+    <value>Genişletildi</value>
+  </data>
+  <data name="Files and cleanup" xml:space="preserve">
+    <value>Dosyalar ve temizlik</value>
+  </data>
+  <data name="Language, {0}" xml:space="preserve">
+    <value>Dil, {0}</value>
+  </data>
+  <data name="Memory" xml:space="preserve">
+    <value>Bellek</value>
+  </data>
+  <data name="Network and security" xml:space="preserve">
+    <value>Ağ ve güvenlik</value>
+  </data>
+  <data name="No matching tools" xml:space="preserve">
+    <value>Eşleşen araç yok</value>
+  </data>
+  <data name="of {0} used" xml:space="preserve">
+    <value>Toplam kapasite {0}</value>
+  </data>
+  <data name="Overview" xml:space="preserve">
+    <value>Genel bakış</value>
+  </data>
+  <data name="Quick access" xml:space="preserve">
+    <value>Hızlı erişim</value>
+  </data>
+  <data name="Search tools" xml:space="preserve">
+    <value>Araçlarda ara</value>
+  </data>
+  <data name="Since {0:g}" xml:space="preserve">
+    <value>Başlangıç {0:g}</value>
+  </data>
+  <data name="System" xml:space="preserve">
+    <value>Sistem</value>
+  </data>
+  <data name="System drive ({0})" xml:space="preserve">
+    <value>Sistem diski ({0})</value>
+  </data>
+  <data name="Updated at {0:T}" xml:space="preserve">
+    <value>Son güncelleme {0:T}</value>
+  </data>
+  <data name="Uptime" xml:space="preserve">
+    <value>Çalışma süresi</value>
+  </data>
+  <data name="Windows   •   Build {0}   •   {1}" xml:space="preserve">
+    <value>Windows   •   Derleme {0}   •   {1}</value>
+  </data>
+  <data name="Windows Utils" xml:space="preserve">
+    <value>Windows Utils</value>
+  </data>
+  <data name="{0:0.#}%" xml:space="preserve">
+    <value>%{0:0.#}</value>
+  </data>
+  <data name="Browse for a folder or paste its path and press Enter." xml:space="preserve">
+    <value>Gözat ile bir klasör seçin veya yolunu yapıştırıp Enter tuşuna basın.</value>
+  </data>
+  <data name="Check for file locks" xml:space="preserve">
+    <value>Dosya kilitlerini denetleyin</value>
+  </data>
+  <data name="Choose a drive or folder and a minimum file size." xml:space="preserve">
+    <value>Bir sürücü veya klasör seçip en küçük dosya boyutunu belirleyin.</value>
+  </data>
+  <data name="Choose a drive or folder and start a scan." xml:space="preserve">
+    <value>Bir sürücü veya klasör seçip taramayı başlatın.</value>
+  </data>
+  <data name="Choose a folder to analyze" xml:space="preserve">
+    <value>Analiz edilecek klasörü seçin</value>
+  </data>
+  <data name="Enter a host and port to see the route." xml:space="preserve">
+    <value>Rotayı görmek için bir sunucu ve bağlantı noktası girin.</value>
+  </data>
+  <data name="Find identical files" xml:space="preserve">
+    <value>Aynı içeriğe sahip dosyaları bulun</value>
+  </data>
+  <data name="Find large files" xml:space="preserve">
+    <value>Büyük dosyaları bulun</value>
+  </data>
+  <data name="Machine" xml:space="preserve">
+    <value>Bilgisayar</value>
+  </data>
+  <data name="Share of total" xml:space="preserve">
+    <value>Toplamdaki payı</value>
+  </data>
+  <data name="Trace a route" xml:space="preserve">
+    <value>Rotayı izleyin</value>
+  </data>
+  <data name="User" xml:space="preserve">
+    <value>Kullanıcı</value>
+  </data>
+  <data name="value:Default" xml:space="preserve">
+    <value>Varsayılan</value>
+  </data>
+  <data name="value:High" xml:space="preserve">
+    <value>Yüksek</value>
+  </data>
+  <data name="value:Low" xml:space="preserve">
+    <value>Düşük</value>
+  </data>
+  <data name="value:Medium" xml:space="preserve">
+    <value>Orta</value>
+  </data>
+  <data name="value:Minimal" xml:space="preserve">
+    <value>En düşük</value>
+  </data>
 </root>

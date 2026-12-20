@@ -13,6 +13,8 @@ public class DiskInfoControl : UtilityControl
         grid.Columns.Add("Total", L.T("Total"));
         grid.Columns.Add("Free", L.T("Free"));
         grid.Columns.Add("FreePercent", L.T("Free %"));
+        grid.Columns["FreePercent"]!.FillWeight = 165;
+        ShowPercentBar(grid, grid.Columns["FreePercent"]!, percent => percent < 10 ? Theme.Danger : Theme.Teal);
         MakeUnsortable(grid);
 
         foreach (var drive in DriveInfo.GetDrives())
@@ -25,11 +27,11 @@ public class DiskInfoControl : UtilityControl
                 var rowIndex = grid.Rows.Add(
                     drive.Name,
                     drive.VolumeLabel,
-                    drive.DriveType.ToString(),
+                    L.V(drive.DriveType.ToString()),
                     drive.DriveFormat,
                     FormatBytes(drive.TotalSize),
                     FormatBytes(drive.AvailableFreeSpace),
-                    $"{freePercent:0.#}%");
+                    freePercent);
 
                 if (freePercent < 10)
                     grid.Rows[rowIndex].DefaultCellStyle.BackColor = Theme.DangerBackground;

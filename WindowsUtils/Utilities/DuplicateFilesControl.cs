@@ -37,20 +37,9 @@ public class DuplicateFilesControl : UtilityControl
         _table.Columns.Add("FullPath", typeof(string));
 
         // ---- Top toolbar: scan scope + minimum size + actions ----
-        var topPanel = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            Height = 46,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            Padding = new Padding(4),
-        };
-
-        topPanel.Controls.Add(new Label { Text = L.T("Scan:"), AutoSize = true, Margin = new Padding(4, 12, 4, 4) });
 
         _scopeBox.DropDownStyle = ComboBoxStyle.DropDown;
         _scopeBox.Width = 260;
-        _scopeBox.Margin = new Padding(4, 8, 4, 4);
         var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         _scopeBox.Items.Add(profile);
         _scopeBox.Items.Add(AllDrivesText);
@@ -61,11 +50,10 @@ public class DuplicateFilesControl : UtilityControl
         }
         _scopeBox.Text = profile;
 
-        var browseButton = new Button { Text = L.T("Browse..."), AutoSize = true, Margin = new Padding(4, 6, 4, 4) };
+        var browseButton = new Button { Text = L.T("Browse..."), AutoSize = true };
 
         _minSizeBox.DropDownStyle = ComboBoxStyle.DropDownList;
-        _minSizeBox.Width = 140;
-        _minSizeBox.Margin = new Padding(12, 8, 4, 4);
+        _minSizeBox.Width = 170;
         foreach (var (text, _) in MinSizes)
             _minSizeBox.Items.Add(text);
         _minSizeBox.SelectedIndex = 2; // 1 MB: skips thousands of tiny config/icon files
@@ -73,10 +61,8 @@ public class DuplicateFilesControl : UtilityControl
         _scanButton.Text = L.T("Find Duplicates");
         _scanButton.AutoSize = true;
         _scanButton.AsAccent();
-        _scanButton.Margin = new Padding(4, 6, 4, 4);
         _cancelButton.Text = L.T("Cancel");
         _cancelButton.AutoSize = true;
-        _cancelButton.Margin = new Padding(4, 6, 4, 4);
         _cancelButton.Enabled = false;
 
         browseButton.Click += (_, _) =>
@@ -88,11 +74,8 @@ public class DuplicateFilesControl : UtilityControl
         _scanButton.Click += async (_, _) => await ScanAsync();
         _cancelButton.Click += (_, _) => _cts?.Cancel();
 
-        topPanel.Controls.Add(_scopeBox);
-        topPanel.Controls.Add(browseButton);
-        topPanel.Controls.Add(_minSizeBox);
-        topPanel.Controls.Add(_scanButton);
-        topPanel.Controls.Add(_cancelButton);
+        var topPanel = CreateToolbar(new Label { Text = L.T("Scan:") }, _scopeBox, browseButton, _minSizeBox,
+            _scanButton, _cancelButton);
 
         // ---- Grid: one row per file, copies of the same file share a Group number ----
         _grid = CreateGrid();
@@ -106,6 +89,8 @@ public class DuplicateFilesControl : UtilityControl
         AddBoundColumn(_grid, "FullPath", "FullPath").Visible = false;
         MakeUnsortable(_grid); // header sorting would scatter the groups
         _grid.DataSource = _table;
+        ShowEmptyState(_grid, "\uE8C8", L.T("Find identical files"),
+            L.T("Choose a drive or folder and a minimum file size."), _statusLabel);
         _grid.CellFormatting += (_, e) =>
         {
             if (e.RowIndex < 0 || e.CellStyle is null)
@@ -126,29 +111,15 @@ public class DuplicateFilesControl : UtilityControl
         };
 
         // ---- Bottom toolbar: file actions + status ----
-        var bottomPanel = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Bottom,
-            Height = 46,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            Padding = new Padding(4),
-        };
-
-        var selectCopiesButton = new Button { Text = L.T("Select Copies (Keep Oldest)"), AutoSize = true, Margin = new Padding(4, 6, 4, 4) };
-        var openButton = new Button { Text = L.T("Open in Explorer"), AutoSize = true, Margin = new Padding(4, 6, 4, 4) };
-        var deleteButton = new Button { Text = L.T("Delete Selected"), AutoSize = true, Margin = new Padding(4, 6, 4, 4) };
-        _statusLabel.AutoSize = true;
-        _statusLabel.Margin = new Padding(12, 12, 4, 4);
+        var selectCopiesButton = new Button { Text = L.T("Select Copies (Keep Oldest)"), AutoSize = true };
+        var openButton = new Button { Text = L.T("Open in Explorer"), AutoSize = true };
+        var deleteButton = new Button { Text = L.T("Delete Selected"), AutoSize = true };
 
         selectCopiesButton.Click += (_, _) => SelectCopies();
         openButton.Click += (_, _) => OpenSelectedInExplorer();
         deleteButton.Click += (_, _) => DeleteSelected();
 
-        bottomPanel.Controls.Add(selectCopiesButton);
-        bottomPanel.Controls.Add(openButton);
-        bottomPanel.Controls.Add(deleteButton);
-        bottomPanel.Controls.Add(_statusLabel);
+        var bottomPanel = CreateActionBar(selectCopiesButton, openButton, deleteButton, _statusLabel);
 
         Controls.Add(_grid);
         Controls.Add(bottomPanel);

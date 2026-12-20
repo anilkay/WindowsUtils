@@ -10,50 +10,159 @@ public abstract class UtilityControl : UserControl
     protected UtilityControl()
     {
         Dock = DockStyle.Fill;
+        AutoScaleMode = AutoScaleMode.Dpi;
+        AutoScaleDimensions = new SizeF(96, 96);
+        Font = Theme.BodyFont;
     }
 
-    /// <summary>The bar at the top of a screen: controls left to right, each given the usual margin
-    /// for its kind unless it already has its own (status labels also size to their text).</summary>
+    /// <summary>Actions stay visible when the window narrows or a translated status needs another line.</summary>
     protected static FlowLayoutPanel CreateToolbar(params Control[] controls)
     {
         var bar = new FlowLayoutPanel
         {
             Dock = DockStyle.Top,
-            Height = 46,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            Padding = new Padding(4),
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Padding = new Padding(0, 0, 0, 8),
         };
-        foreach (var control in controls)
+        foreach (var item in controls)
         {
-            if (control.Margin == DefaultControlMargin)
+            var control = item is TextBox box ? FrameInput(box) : item;
+            control.Anchor = AnchorStyles.Left;
+            control.Margin = new Padding(4);
+            if (control is Label label)
             {
-                control.Margin = control switch
-                {
-                    ButtonBase and not CheckBox and not RadioButton => new Padding(4, 6, 4, 4),
-                    CheckBox or RadioButton => new Padding(12, 11, 4, 4),
-                    Label => new Padding(12, 12, 4, 4),
-                    _ => new Padding(4, 8, 4, 4),
-                };
+                label.AutoSize = true;
+                label.ForeColor = Theme.SubtleText;
+                label.UseMnemonic = false;
+                label.Visible = label.Text.Length > 0;
+                label.TextChanged += (_, _) => label.Visible = label.Text.Length > 0;
+                // FlowLayoutPanel wraps controls as units. Allow long messages to wrap internally too.
+                bar.SizeChanged += (_, _) =>
+                    label.MaximumSize = new Size(Math.Max(1, bar.ClientSize.Width - label.Margin.Horizontal), label.Font.Height * 4);
+                label.AutoEllipsis = true;
             }
-            if (control is Label)
-                control.AutoSize = true;
             bar.Controls.Add(control);
+        }
+        // File paths can give up some width before the actions need to wrap.
+        if (controls.OfType<TextBox>().FirstOrDefault() is { Width: >= 300, Parent: Panel field })
+        {
+            var preferred = field.Width;
+            bar.ClientSizeChanged += (_, _) =>
+            {
+                var fixedWidth = bar.Controls.Cast<Control>()
+                    .Where(c => c != field && (c != controls[^1] || c is not Label))
+                    .Sum(c => c.Width + c.Margin.Horizontal);
+                field.Width = Math.Clamp(bar.ClientSize.Width - fixedWidth - field.Margin.Horizontal,
+                    bar.LogicalToDeviceUnits(180), bar.LogicalToDeviceUnits(preferred));
+            };
         }
         return bar;
     }
 
-    private static readonly Padding DefaultControlMargin = new Label().Margin;
-
-    /// <summary>The one-line hint at the bottom of a screen.</summary>
-    protected static Label CreateNote(string text) => new()
+    /// <summary>A starting hint for tools that need a file, folder or host before they can show results.</summary>
+    protected static void ShowEmptyState(DataGridView grid, string icon, string title, string hint, Label status)
     {
-        Dock = DockStyle.Bottom,
-        Height = 26,
-        Text = text,
-        TextAlign = ContentAlignment.MiddleLeft,
-        Padding = new Padding(6, 0, 0, 0),
-    };
+        status.TextChanged += (_, _) => grid.Invalidate();
+        grid.Resize += (_, _) => grid.Invalidate();
+        grid.Paint += (_, e) =>
+        {
+            int Px(int n) => grid.LogicalToDeviceUnits(n);
+            if (grid.RowCount > 0 || status.Text.Length > 0 || grid.Height < Px(170))
+                return;
+            var g = e.Graphics;
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            int y = (grid.Height + grid.ColumnHeadersHeight - Px(122)) / 2;
+            var badge = new Rectangle((grid.Width - Px(54)) / 2, y, Px(54), Px(54));
+            g.Tile(badge, Px(16), Theme.NavSelected);
+            g.Glyph(icon, Theme.Accent, badge, Theme.LargeIconFont);
+            g.Label(title, Theme.TileFont, Theme.Text, new Rectangle(0, y + Px(66), grid.Width, Px(24)), TextFormatFlags.HorizontalCenter);
+            g.Label(hint, Theme.BodyFont, Theme.SubtleText, new Rectangle(0, y + Px(94), grid.Width, Px(24)), TextFormatFlags.HorizontalCenter);
+        };
+    }
+
+    /// <summary>Keep raw numeric values for sorting and expose the formatted percentage for copy and accessibility.</summary>
+    protected static void ShowPercentBar(DataGridView grid, DataGridViewColumn column, Func<double, Color> color)
+    {
+        column.MinimumWidth = grid.LogicalToDeviceUnits(148);
+        grid.CellFormatting += (_, e) =>
+        {
+            if (e.ColumnIndex != column.Index || e.Value is not double value)
+                return;
+            e.Value = L.F("{0:0.#}%", value);
+            e.FormattingApplied = true;
+        };
+        grid.CellPainting += (_, e) =>
+        {
+            if (e.RowIndex < 0 || e.ColumnIndex != column.Index || e.Value is not double value || e.Graphics is not { } g)
+                return;
+            int Px(int n) => grid.LogicalToDeviceUnits(n);
+            var bounds = e.CellBounds;
+            e.Paint(e.ClipBounds, DataGridViewPaintParts.All & ~DataGridViewPaintParts.ContentForeground);
+            var track = new Rectangle(bounds.X + Px(12), bounds.Y + (bounds.Height - Px(6)) / 2, bounds.Width - Px(88), Px(6));
+            var state = g.Save();
+            g.SetClip(e.ClipBounds, System.Drawing.Drawing2D.CombineMode.Intersect);
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            g.Tile(track, Px(3), Theme.Blend(Theme.Surface, color(value), .16));
+            if (value > 0)
+            {
+                track.Width = Math.Max(Px(6), (int)Math.Round(track.Width * value / 100));
+                g.Tile(track, Px(3), color(value));
+            }
+            g.Label(e.FormattedValue?.ToString() ?? "", Theme.BodyFont, Theme.Text,
+                new Rectangle(bounds.Right - Px(74), bounds.Y, Px(60), bounds.Height), TextFormatFlags.Right);
+            g.Restore(state);
+            e.Handled = true;
+        };
+    }
+
+    protected static FlowLayoutPanel CreateActionBar(params Control[] controls)
+    {
+        var bar = CreateToolbar(controls);
+        bar.Dock = DockStyle.Bottom;
+        bar.Padding = new Padding(0, 8, 0, 0);
+        return bar;
+    }
+
+    protected static Panel FrameInput(TextBox box)
+    {
+        var frame = new Panel { Width = box.Width, Height = 34, Padding = new Padding(11, 7, 11, 5) };
+        box.BorderStyle = BorderStyle.None;
+        box.BackColor = Theme.HeaderFill;
+        box.ForeColor = Theme.Text;
+        box.Dock = DockStyle.Fill;
+        box.AccessibleName ??= box.PlaceholderText;
+        box.GotFocus += (_, _) => frame.Invalidate();
+        box.LostFocus += (_, _) => frame.Invalidate();
+        frame.MouseDown += (_, _) => box.Focus();
+        frame.Paint += (_, e) =>
+        {
+            e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            e.Graphics.Tile(frame.ClientRectangle, frame.LogicalToDeviceUnits(7), Theme.HeaderFill,
+                box.Focused ? Theme.Accent : Theme.ControlBorder);
+        };
+        frame.Controls.Add(box);
+        return frame;
+    }
+
+    protected static Label CreateNote(string text)
+    {
+        var note = new Label
+        {
+            Dock = DockStyle.Bottom,
+            Font = Theme.SmallFont,
+            ForeColor = Theme.SubtleText,
+            Text = text,
+            UseMnemonic = false,
+            TextAlign = ContentAlignment.MiddleLeft,
+            Padding = new Padding(6, 9, 6, 1),
+        };
+        void Fit() => note.Height = note.GetPreferredSize(new Size(note.Width, 0)).Height;
+        note.SizeChanged += (_, _) => Fit();
+        note.TextChanged += (_, _) => Fit();
+        Fit();
+        return note;
+    }
 
     /// <summary>Adds the usual screen layout in docking order: the filling body, then the bottom note, then the top bar.</summary>
     protected void AddScreenLayout(Control body, Control? note, Control toolbar)
@@ -180,6 +289,13 @@ public abstract class UtilityControl : UserControl
         };
         // Styled here (not in Theme.Apply) so the row height applies to rows added in constructors.
         Theme.StyleGrid(grid);
+        grid.ColumnAdded += (_, e) =>
+        {
+            var column = e.Column;
+            if (column.InheritedAutoSizeMode == DataGridViewAutoSizeColumnMode.Fill)
+                column.MinimumWidth = Math.Clamp(TextRenderer.MeasureText(column.HeaderText, Theme.SemiboldFont).Width
+                    + grid.LogicalToDeviceUnits(34), grid.LogicalToDeviceUnits(60), grid.LogicalToDeviceUnits(160));
+        };
         return grid;
     }
 

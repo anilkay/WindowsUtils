@@ -28,20 +28,9 @@ public class LargestFilesControl : UtilityControl
         _table.Columns.Add("FullPath", typeof(string));
 
         // ---- Top toolbar: scan scope + actions ----
-        var topPanel = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            Height = 46,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            Padding = new Padding(4),
-        };
-
-        topPanel.Controls.Add(new Label { Text = L.T("Scan:"), AutoSize = true, Margin = new Padding(4, 12, 4, 4) });
 
         _scopeBox.DropDownStyle = ComboBoxStyle.DropDown;
         _scopeBox.Width = 280;
-        _scopeBox.Margin = new Padding(4, 8, 4, 4);
         _scopeBox.Items.Add(AllDrivesText);
         foreach (var drive in DriveInfo.GetDrives())
         {
@@ -50,14 +39,12 @@ public class LargestFilesControl : UtilityControl
         }
         _scopeBox.Text = AllDrivesText;
 
-        var browseButton = new Button { Text = L.T("Browse..."), AutoSize = true, Margin = new Padding(4, 6, 4, 4) };
+        var browseButton = new Button { Text = L.T("Browse..."), AutoSize = true };
         _scanButton.Text = L.T("Scan");
         _scanButton.AutoSize = true;
         _scanButton.AsAccent();
-        _scanButton.Margin = new Padding(4, 6, 4, 4);
         _cancelButton.Text = L.T("Cancel");
         _cancelButton.AutoSize = true;
-        _cancelButton.Margin = new Padding(4, 6, 4, 4);
         _cancelButton.Enabled = false;
 
         browseButton.Click += (_, _) =>
@@ -69,10 +56,8 @@ public class LargestFilesControl : UtilityControl
         _scanButton.Click += async (_, _) => await ScanAsync();
         _cancelButton.Click += (_, _) => _cts?.Cancel();
 
-        topPanel.Controls.Add(_scopeBox);
-        topPanel.Controls.Add(browseButton);
-        topPanel.Controls.Add(_scanButton);
-        topPanel.Controls.Add(_cancelButton);
+        var topPanel = CreateToolbar(new Label { Text = L.T("Scan:") }, _scopeBox, browseButton, _scanButton,
+            _cancelButton);
 
         // ---- Grid ----
         _grid = CreateGrid();
@@ -85,6 +70,8 @@ public class LargestFilesControl : UtilityControl
         AddBoundColumn(_grid, "Modified", L.T("Modified")).FillWeight = 16;
         AddBoundColumn(_grid, "FullPath", "FullPath").Visible = false;
         _grid.DataSource = _table;
+        ShowEmptyState(_grid, "\uE8A5", L.T("Find large files"),
+            L.T("Choose a drive or folder and start a scan."), _statusLabel);
         _grid.CellFormatting += (_, e) =>
         {
             if (e.Value is long bytes && _grid.Columns[e.ColumnIndex].DataPropertyName == "Size")
@@ -100,26 +87,13 @@ public class LargestFilesControl : UtilityControl
         };
 
         // ---- Bottom toolbar: file actions + status ----
-        var bottomPanel = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Bottom,
-            Height = 46,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            Padding = new Padding(4),
-        };
-
-        var openButton = new Button { Text = L.T("Open in Explorer"), AutoSize = true, Margin = new Padding(4, 6, 4, 4) };
-        var deleteButton = new Button { Text = L.T("Delete Selected"), AutoSize = true, Margin = new Padding(4, 6, 4, 4) };
-        _statusLabel.AutoSize = true;
-        _statusLabel.Margin = new Padding(12, 12, 4, 4);
+        var openButton = new Button { Text = L.T("Open in Explorer"), AutoSize = true };
+        var deleteButton = new Button { Text = L.T("Delete Selected"), AutoSize = true };
 
         openButton.Click += (_, _) => OpenSelectedInExplorer();
         deleteButton.Click += (_, _) => DeleteSelected();
 
-        bottomPanel.Controls.Add(openButton);
-        bottomPanel.Controls.Add(deleteButton);
-        bottomPanel.Controls.Add(_statusLabel);
+        var bottomPanel = CreateActionBar(openButton, deleteButton, _statusLabel);
 
         Controls.Add(_grid);
         Controls.Add(bottomPanel);

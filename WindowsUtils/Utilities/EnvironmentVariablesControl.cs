@@ -15,24 +15,16 @@ public class EnvironmentVariablesControl : UtilityControl
         _table.Columns.Add("Name", typeof(string));
         _table.Columns.Add("Value", typeof(string));
 
-        var topPanel = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            Height = 42,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            Padding = new Padding(4),
-        };
-
-        topPanel.Controls.Add(new Label { Text = L.T("Target:"), AutoSize = true, Margin = new Padding(4, 12, 4, 4) });
         _targetBox.DropDownStyle = ComboBoxStyle.DropDownList;
-        _targetBox.Items.AddRange(["User", "Machine", "Process"]);
+        _targetBox.Items.AddRange([L.T("User"), L.T("Machine"), L.T("Process")]);
         _targetBox.SelectedIndex = 0;
-        _targetBox.Margin = new Padding(4, 8, 4, 4);
         _targetBox.SelectedIndexChanged += (_, _) => LoadVariables();
-        topPanel.Controls.Add(_targetBox);
+        var topPanel = CreateToolbar(new Label { Text = L.T("Target:") }, _targetBox);
 
         _grid = CreateGrid();
+        _grid.AutoGenerateColumns = false;
+        AddBoundColumn(_grid, "Name", L.T("Name")).FillWeight = 30;
+        AddBoundColumn(_grid, "Value", L.T("Value")).FillWeight = 70;
         _grid.DataSource = _table;
 
         Controls.Add(_grid);
@@ -43,10 +35,10 @@ public class EnvironmentVariablesControl : UtilityControl
 
     private void LoadVariables()
     {
-        var target = _targetBox.SelectedItem?.ToString() switch
+        var target = _targetBox.SelectedIndex switch
         {
-            "User" => EnvironmentVariableTarget.User,
-            "Machine" => EnvironmentVariableTarget.Machine,
+            0 => EnvironmentVariableTarget.User,
+            1 => EnvironmentVariableTarget.Machine,
             _ => EnvironmentVariableTarget.Process,
         };
 

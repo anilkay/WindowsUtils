@@ -16,14 +16,7 @@ public class StartupProgramsControl : UtilityControl
         foreach (var entry in StartupPrograms.GetEntries())
             grid.Rows.Add(entry.Name, entry.Command, entry.Location);
 
-        var note = new Label
-        {
-            Dock = DockStyle.Bottom,
-            Height = 26,
-            Text = L.T("Read-only view of programs registered to start with Windows (registry Run keys, 64-bit view)."),
-            TextAlign = ContentAlignment.MiddleLeft,
-            Padding = new Padding(6, 0, 0, 0),
-        };
+        var note = CreateNote(L.T("Read-only view of programs registered to start with Windows (registry Run keys, 64-bit view)."));
 
         Controls.Add(grid);
         Controls.Add(note);

@@ -47,6 +47,22 @@ public static class SystemDetails
         return Environment.SystemDirectory;
     }
 
+    /// <summary>Capacity and available bytes on the Windows volume, or zero when unavailable.</summary>
+    public static (long Total, long Available) SystemDriveSpace()
+    {
+        if (Path.GetPathRoot(GetSystemDirectory()) is not { Length: > 0 } root)
+            return (0, 0);
+        try
+        {
+            var drive = new DriveInfo(root);
+            return (drive.TotalSize, drive.AvailableFreeSpace);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return (0, 0);
+        }
+    }
+
     /// <summary>Primary screen size in pixels; (0, 0) on non-Windows.</summary>
     public static (int Width, int Height) ScreenSize()
     {

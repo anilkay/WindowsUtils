@@ -6,7 +6,7 @@ namespace WindowsUtils.Utilities;
 public class LocalUsersControl : UtilityControl
 {
     private readonly DataGridView _grid;
-    private readonly Label _note = new();
+    private readonly Label _note = CreateNote("");
 
     public LocalUsersControl()
     {
@@ -20,28 +20,14 @@ public class LocalUsersControl : UtilityControl
         _grid.Columns.Add("Description", L.T("Description"));
         MakeUnsortable(_grid);
 
-        var toolbar = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            Height = 46,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            Padding = new Padding(4),
-        };
-        var addButton = new Button { Text = L.T("Add User..."), AutoSize = true, Margin = new Padding(4, 6, 4, 4) }.AsAccent();
-        var refreshButton = new Button { Text = L.T("Refresh"), AutoSize = true, Margin = new Padding(4, 6, 4, 4) };
-        var deleteButton = new Button { Text = L.T("Delete User"), AutoSize = true, Margin = new Padding(4, 6, 4, 4) };
+        var addButton = new Button { Text = L.T("Add User..."), AutoSize = true }.AsAccent();
+        var refreshButton = new Button { Text = L.T("Refresh"), AutoSize = true };
+        var deleteButton = new Button { Text = L.T("Delete User"), AutoSize = true };
         deleteButton.Click += (_, _) => DeleteSelectedUser();
         addButton.Click += (_, _) => ShowAddUserWizard();
         refreshButton.Click += (_, _) => LoadAccounts();
-        toolbar.Controls.Add(addButton);
-        toolbar.Controls.Add(deleteButton);
-        toolbar.Controls.Add(refreshButton);
+        var toolbar = CreateToolbar(addButton, deleteButton, refreshButton);
 
-        _note.Dock = DockStyle.Bottom;
-        _note.Height = 26;
-        _note.TextAlign = ContentAlignment.MiddleLeft;
-        _note.Padding = new Padding(6, 0, 0, 0);
         _note.Text = L.T("Read-only view of the local user accounts on this PC (domain accounts are not listed).");
 
         Controls.Add(_grid);

@@ -34,7 +34,6 @@ public class FileLocksControl : UtilityControl
         };
         browseButton.Click += (_, _) => Browse();
         _checkButton.Click += async (_, _) => await CheckAsync();
-        _statusLabel.Text = L.T("Select a file, then check which processes have it open.");
 
         var topPanel = CreateToolbar(_pathBox, browseButton, _checkButton, _statusLabel);
 
@@ -46,6 +45,8 @@ public class FileLocksControl : UtilityControl
         AddBoundColumn(_grid, "Type", L.T("Type")).FillWeight = 16;
         AddBoundColumn(_grid, "Application", L.T("Application")).FillWeight = 34;
         _grid.DataSource = _table;
+        ShowEmptyState(_grid, "\uE8D7", L.T("Check for file locks"),
+            L.T("Select a file, then check which processes have it open."), _statusLabel);
 
         AddScreenLayout(_grid, CreateNote(L.T("Read-only: uses the Windows Restart Manager and does not close files or end processes.")), topPanel);
     }

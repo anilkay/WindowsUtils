@@ -11,7 +11,7 @@ public class TlsSettingsControl : UtilityControl
     private readonly Button _refreshButton = new() { Text = L.T("Refresh"), AutoSize = true };
     private readonly Label _protocolStatus = new();
 
-    private readonly TextBox _hostBox = new() { PlaceholderText = L.T("Host (e.g. google.com)"), Width = 260 };
+    private readonly TextBox _hostBox = new() { PlaceholderText = L.T("Host (e.g. google.com)"), Width = 220 };
     private readonly NumericUpDown _portBox = new() { Minimum = 1, Maximum = 65535, Value = 443, Width = 75 };
     private readonly Button _checkButton = new() { Text = L.T("Check"), AutoSize = true };
     private readonly Button _cancelButton = new() { Text = L.T("Cancel"), AutoSize = true, Enabled = false };
@@ -23,34 +23,19 @@ public class TlsSettingsControl : UtilityControl
     public TlsSettingsControl()
     {
         // ---- Part 1: Schannel protocols ----
-        var protocolBar = Bar();
-        protocolBar.Controls.Add(Heading(L.T("Protocols enabled in Windows (Schannel)")));
-        _refreshButton.Margin = new Padding(12, 6, 4, 4);
+        var protocolBar = CreateToolbar(Heading(L.T("Protocols enabled in Windows (Schannel)")), _refreshButton, _protocolStatus);
         _refreshButton.Click += (_, _) => LoadProtocols();
-        protocolBar.Controls.Add(_refreshButton);
-        _protocolStatus.AutoSize = true;
-        _protocolStatus.Margin = new Padding(12, 12, 4, 4);
-        protocolBar.Controls.Add(_protocolStatus);
-
         _protocolGrid = CreateGrid();
         _protocolGrid.Columns.Add("Protocol", L.T("Protocol"));
         _protocolGrid.Columns.Add("Client", L.T("Client"));
         _protocolGrid.Columns.Add("Server", L.T("Server"));
+        _protocolGrid.Columns[0].FillWeight = 45;
         MakeUnsortable(_protocolGrid);
 
         // ---- Part 2: TLS check of a server ----
-        var checkBar = Bar();
-        checkBar.Controls.Add(Heading(L.T("Check a server")));
-        checkBar.Controls.Add(new Label { Text = L.T("Host:"), AutoSize = true, Margin = new Padding(12, 9, 0, 4) });
-        _hostBox.Margin = new Padding(4, 8, 4, 4);
-        checkBar.Controls.Add(_hostBox);
-        checkBar.Controls.Add(new Label { Text = L.T("Port:"), AutoSize = true, Margin = new Padding(4, 9, 0, 4) });
-        _portBox.Margin = new Padding(4, 8, 4, 4);
-        checkBar.Controls.Add(_portBox);
-        _checkButton.Margin = new Padding(8, 6, 4, 4);
-        _cancelButton.Margin = new Padding(4, 6, 4, 4);
-        checkBar.Controls.Add(_checkButton.AsAccent());
-        checkBar.Controls.Add(_cancelButton);
+        var checkBar = CreateToolbar(Heading(L.T("Check a server")), new Label { Text = L.T("Host:") }, _hostBox,
+            new Label { Text = L.T("Port:") }, _portBox, _checkButton.AsAccent(), _cancelButton);
+        checkBar.Padding = new Padding(0, 4, 0, 0);
         // Own row under the inputs: handshake errors are long and would be cut off next to the buttons.
         _checkStatus.Dock = DockStyle.Fill;
         _checkStatus.AutoEllipsis = true;
@@ -85,25 +70,19 @@ public class TlsSettingsControl : UtilityControl
         _chainGrid.Columns[0].FillWeight = 8;
         MakeUnsortable(_chainGrid);
 
-        var note = new Label
-        {
-            Dock = DockStyle.Fill,
-            Text = L.T("Read-only. The check uses this PC's TLS settings, sends no data after the handshake and does not check revocation."),
-            TextAlign = ContentAlignment.MiddleLeft,
-            Padding = new Padding(6, 0, 0, 0),
-        };
+        var note = CreateNote(L.T("Read-only. The check uses this PC's TLS settings, sends no data after the handshake and does not check revocation."));
 
-        // Rows: protocol bar, protocol grid, check bar, check status, details, chain, note.
-        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 7 };
+        // Keep the result grids usable even when localized controls wrap onto a second row.
+        AutoScroll = true;
+        var layout = new TableLayoutPanel { Dock = DockStyle.Top, ColumnCount = 1, RowCount = 7 };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
-        // Header + five protocol rows, with room for the row borders so no scroll bar appears.
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 38 + 5 * 34 + 12));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, _protocolGrid.ColumnHeadersHeight + 5 * _protocolGrid.RowTemplate.Height + 10));
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
-        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 60));
-        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 40));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 55));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 45));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
         layout.Controls.Add(protocolBar, 0, 0);
         layout.Controls.Add(_protocolGrid, 0, 1);
         layout.Controls.Add(checkBar, 0, 2);
@@ -112,26 +91,11 @@ public class TlsSettingsControl : UtilityControl
         layout.Controls.Add(_chainGrid, 0, 5);
         layout.Controls.Add(note, 0, 6);
         Controls.Add(layout);
-
+        Resize += (_, _) => layout.Height = Math.Max(ClientSize.Height, LogicalToDeviceUnits(700));
         LoadProtocols();
     }
 
-    private static FlowLayoutPanel Bar() => new()
-    {
-        Dock = DockStyle.Fill,
-        FlowDirection = FlowDirection.LeftToRight,
-        WrapContents = false,
-        Padding = new Padding(4, 4, 4, 0),
-        Margin = Padding.Empty,
-    };
-
-    private static Label Heading(string text) => new()
-    {
-        Text = text,
-        AutoSize = true,
-        Font = Theme.SemiboldFont,
-        Margin = new Padding(4, 12, 4, 4),
-    };
+    private static Label Heading(string text) => new() { Text = text, Font = Theme.SemiboldFont };
 
     private void LoadProtocols()
     {
