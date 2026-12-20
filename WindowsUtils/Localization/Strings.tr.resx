@@ -1867,4 +1867,7 @@
   <data name="value:Hosted and git packages (pub get fetches them again; globally activated tools may need re-activating)." xml:space="preserve">
     <value>İndirilen ve git paketleri (pub get bunları yeniden indirir; genel etkinleştirilmiş araçların yeniden etkinleştirilmesi gerekebilir).</value>
   </data>
+  <data name="Close IDEs and build servers before cleaning: files they keep open are skipped and can leave a cache partially cleaned." xml:space="preserve">
+    <value>Temizlemeden önce IDE'leri ve derleme sunucularını kapatın: açık tuttukları dosyalar atlanır ve önbellek yarım temizlenmiş kalabilir.</value>
+  </data>
 </root>

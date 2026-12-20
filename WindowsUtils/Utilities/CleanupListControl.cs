@@ -151,6 +151,8 @@ public class CleanupListControl : UtilityControl
             ? L.T("The files are not moved to the Recycle Bin. Files in use are skipped.")
             : L.T("The files are not moved to the Recycle Bin. Files in use are skipped. Packages download again when needed.");
         var message = question + "\n\n" + string.Join("\n", lines) + "\n\n" + footer;
+        if (_kind == CleanupListKind.DevCache)
+            message += "\n\n" + L.T("Close IDEs and build servers before cleaning: files they keep open are skipped and can leave a cache partially cleaned.");
         var answer = MessageBox.Show(message, caption, MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
             MessageBoxDefaultButton.Button2);
         if (answer != DialogResult.Yes)
