@@ -26,6 +26,7 @@ public class MainForm : Form
             (L.T("Duplicate Files"), "\uE8C8", L.T("Find identical files and free up space."), () => new DuplicateFilesControl()),
             (L.T("Temp Cleaner"), "\uE74D", L.T("See and clean temporary and cache files."), () => new TempCleanerControl()),
             (L.T("Build Cleaner"), "\uE90F", L.T("Delete bin and obj build output folders in your .NET projects."), () => new BuildCleanerControl()),
+            (L.T("Dev Cache Cleaner"), "\uE7B8", L.T("See and clean package manager caches (NuGet, npm, pip, uv, Cargo, Go...)."), () => new DevCacheCleanerControl()),
             (L.T("File Locks"), "\uE8D7", L.T("See which processes currently have a file open."), () => new FileLocksControl()),
             (L.T("File Hash Calculator"), "\uE928", L.T("Compute and verify MD5, SHA-1, SHA-256 and SHA-512 hashes."), () => new FileHashControl()),
         ]),
