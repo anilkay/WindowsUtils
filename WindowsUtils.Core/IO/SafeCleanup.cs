@@ -306,16 +306,45 @@ internal static class SafeCleanup
             if (full.Length <= 3 || full[1] != ':' || full[2] != '\\')
                 return false; // not a drive path, or the drive root itself
 
-            string[] protectedFolders =
-            [
+            var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            var userData = new[]
+            {
+                profile.Length > 0 ? Path.Combine(profile, "Downloads") : "",
+                profile.Length > 0 ? Path.Combine(profile, "OneDrive") : "",
+                Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+                Environment.GetFolderPath(Environment.SpecialFolder.MyPictures),
+                Environment.GetFolderPath(Environment.SpecialFolder.MyMusic),
+                Environment.GetFolderPath(Environment.SpecialFolder.MyVideos),
+                Environment.GetFolderPath(Environment.SpecialFolder.Favorites),
+            }
+                .Where(path => path.Length > 0)
+                .Select(path => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)))
+                .ToList();
+            var protectedFolders = new[]
+            {
                 Environment.GetFolderPath(Environment.SpecialFolder.Windows),
-                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                profile,
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
                 Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
                 Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
                 Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
-            ];
-            if (protectedFolders.Any(p => p.Length > 0 && string.Equals(Path.TrimEndingDirectorySeparator(p), full, StringComparison.OrdinalIgnoreCase)))
+            }
+                .Where(path => path.Length > 0)
+                .Select(path => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)))
+                .ToList();
+
+            static bool SameOrInside(string path, string folder) =>
+                path.Equals(folder, StringComparison.OrdinalIgnoreCase)
+                || path.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+
+            // A protected folder itself, or a folder above one (C:\Users sits above every profile, AppData
+            // above Local and Roaming), is never a cleanup root. Nor is anything inside user data folders
+            // (Documents\some-cache): caches belong in their own folders or below the profile's dot/AppData folders.
+            if (protectedFolders.Concat(userData).Any(folder => SameOrInside(folder, full)))
+                return false;
+            if (userData.Any(folder => SameOrInside(full, folder)))
                 return false;
 
             var info = new DirectoryInfo(full);
