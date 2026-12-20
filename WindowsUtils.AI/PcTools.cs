@@ -631,10 +631,15 @@ public static class PcTools
         if (valid.IsFailed)
             return Result.Fail<string>(valid.Errors[0]);
         var result = await DnsTools.ResolveAsync(valid.Value.Trim(), cancellationToken);
-        return result.Map(r => r.Addresses.Count == 0
-            ? $"No addresses found for {r.HostName}."
-            : $"{r.HostName}: {string.Join(", ", r.Addresses)}"
-                + (r.Aliases.Count > 0 ? $" (aliases: {string.Join(", ", r.Aliases)})" : ""));
+        return result.Map(DescribeResolution);
+    }
+
+    private static string DescribeResolution(DnsLookupResult result)
+    {
+        if (result.Addresses.Count == 0)
+            return $"No addresses found for {result.HostName}.";
+        var text = $"{result.HostName}: {string.Join(", ", result.Addresses)}";
+        return result.Aliases.Count > 0 ? text + $" (aliases: {string.Join(", ", result.Aliases)})" : text;
     }
 
     [Description("Gets the Windows Update history (newest first): date, update title, KB number, install/uninstall "

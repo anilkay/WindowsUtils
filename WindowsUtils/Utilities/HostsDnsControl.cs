@@ -22,7 +22,6 @@ public class HostsDnsControl : UtilityControl
     private readonly Button _refreshCacheButton = new() { Text = L.T("Refresh"), AutoSize = true };
     private readonly Button _flushButton = new() { Text = L.T("Flush DNS Cache"), AutoSize = true };
     private readonly Label _cacheStatus = new();
-    private readonly DataGridView _cacheGrid;
     private readonly DataTable _cacheTable = new();
     private IReadOnlyList<DnsCacheEntry> _cacheEntries = [];
     private bool _loadingCache;
@@ -44,12 +43,12 @@ public class HostsDnsControl : UtilityControl
         var hostsBar = CreateToolbar(Heading(L.T("Hosts file")), _reloadButton, _saveButton.AsAccent(), _hostsStatus);
 
         // ---- Resolve a host ----
-        _resolveBox.KeyDown += (_, e) =>
+        _resolveBox.KeyDown += async (_, e) =>
         {
             if (e.KeyCode != Keys.Enter)
                 return;
             e.SuppressKeyPress = true;
-            _ = ResolveAsync();
+            await ResolveAsync();
         };
         _resolveButton.Click += async (_, _) => await ResolveAsync();
         _resolveCancelButton.Click += (_, _) => _resolveCts?.Cancel();
@@ -71,14 +70,14 @@ public class HostsDnsControl : UtilityControl
         _cacheTable.Columns.Add("Data", typeof(string));
         _cacheTable.Columns.Add("Ttl", typeof(int));
         _cacheTable.Columns.Add("Status", typeof(string));
-        _cacheGrid = CreateGrid();
-        _cacheGrid.AutoGenerateColumns = false;
-        AddBoundColumn(_cacheGrid, "Name", L.T("Name")).FillWeight = 42;
-        AddBoundColumn(_cacheGrid, "Type", L.T("Type")).AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells;
-        AddBoundColumn(_cacheGrid, "Data", L.T("Data")).FillWeight = 38;
-        AddBoundColumn(_cacheGrid, "Ttl", L.T("TTL (s)")).AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells;
-        AddBoundColumn(_cacheGrid, "Status", L.T("Status")).AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells;
-        _cacheGrid.DataSource = _cacheTable;
+        var cacheGrid = CreateGrid();
+        cacheGrid.AutoGenerateColumns = false;
+        AddBoundColumn(cacheGrid, "Name", L.T("Name")).FillWeight = 42;
+        AddBoundColumn(cacheGrid, "Type", L.T("Type")).AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells;
+        AddBoundColumn(cacheGrid, "Data", L.T("Data")).FillWeight = 38;
+        AddBoundColumn(cacheGrid, "Ttl", L.T("TTL (s)")).AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells;
+        AddBoundColumn(cacheGrid, "Status", L.T("Status")).AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells;
+        cacheGrid.DataSource = _cacheTable;
 
         var note = CreateNote(L.F("Hosts file: {0}. Saving needs Administrator; a backup is written next to it first. "
             + "DNS cache entries come from the Windows DNS Client.", HostsFile.FilePath));
@@ -94,7 +93,7 @@ public class HostsDnsControl : UtilityControl
         ];
         foreach (var row in rows)
             layout.RowStyles.Add(row);
-        Control[] sections = [hostsBar, hostsFrame, resolveBar, cacheBar, _cacheGrid, note];
+        Control[] sections = [hostsBar, hostsFrame, resolveBar, cacheBar, cacheGrid, note];
         for (var i = 0; i < sections.Length; i++)
             layout.Controls.Add(sections[i], 0, i);
         Controls.Add(layout);
@@ -144,7 +143,7 @@ public class HostsDnsControl : UtilityControl
         _hostsStatus.Text = L.T("Saving the hosts file...");
         try
         {
-            var result = await Task.Run(() => HostsFile.Save(content));
+            var result = await Task.Run(() => HostsFile.Save(content), CancellationToken.None);
             if (result.IsFailed)
             {
                 _hostsStatus.Text = result.Errors[0].Message;
@@ -155,7 +154,7 @@ public class HostsDnsControl : UtilityControl
         }
         catch (Exception ex)
         {
-            _hostsStatus.Text = L.F("Error: {0}", ex.Message);
+            _hostsStatus.Text = ErrorText(ex);
         }
         finally
         {
@@ -190,10 +189,13 @@ public class HostsDnsControl : UtilityControl
                 _resolveStatus.Text = L.T("Resolve cancelled.");
                 return;
             }
-            _resolveStatus.Text = result.IsFailed
-                ? result.Errors[0].Message
-                : L.F("Resolved {0}: {1}", result.Value.HostName.Length > 0 ? result.Value.HostName : host,
-                    string.Join(", ", result.Value.Addresses));
+            if (result.IsFailed)
+            {
+                _resolveStatus.Text = result.Errors[0].Message;
+                return;
+            }
+            var name = result.Value.HostName.Length > 0 ? result.Value.HostName : host;
+            _resolveStatus.Text = L.F("Resolved {0}: {1}", name, string.Join(", ", result.Value.Addresses));
         }
         catch (OperationCanceledException)
         {
@@ -203,7 +205,7 @@ public class HostsDnsControl : UtilityControl
         catch (Exception ex)
         {
             if (ReferenceEquals(_resolveCts, cts))
-                _resolveStatus.Text = L.F("Error: {0}", ex.Message);
+                _resolveStatus.Text = ErrorText(ex);
         }
         finally
         {
@@ -225,7 +227,7 @@ public class HostsDnsControl : UtilityControl
         _cacheStatus.Text = L.T("Reading the DNS cache...");
         try
         {
-            var result = await Task.Run(DnsTools.GetCache);
+            var result = await Task.Run(DnsTools.GetCache, CancellationToken.None);
             if (result.IsFailed)
             {
                 _cacheEntries = [];
@@ -241,7 +243,7 @@ public class HostsDnsControl : UtilityControl
         {
             _cacheEntries = [];
             FillCache();
-            _cacheStatus.Text = L.F("Error: {0}", ex.Message);
+            _cacheStatus.Text = ErrorText(ex);
         }
         finally
         {
@@ -259,13 +261,13 @@ public class HostsDnsControl : UtilityControl
         _cacheStatus.Text = L.T("Flushing the DNS cache...");
         try
         {
-            var flushed = await Task.Run(DnsTools.FlushCache);
+            var flushed = await Task.Run(DnsTools.FlushCache, CancellationToken.None);
             if (flushed.IsFailed)
             {
                 _cacheStatus.Text = flushed.Errors[0].Message;
                 return;
             }
-            var reloaded = await Task.Run(DnsTools.GetCache);
+            var reloaded = await Task.Run(DnsTools.GetCache, CancellationToken.None);
             if (reloaded.IsFailed)
             {
                 _cacheEntries = [];
@@ -280,7 +282,7 @@ public class HostsDnsControl : UtilityControl
         }
         catch (Exception ex)
         {
-            _cacheStatus.Text = L.F("Error: {0}", ex.Message);
+            _cacheStatus.Text = ErrorText(ex);
         }
         finally
         {
@@ -288,6 +290,8 @@ public class HostsDnsControl : UtilityControl
             SetCacheBusy(false);
         }
     }
+
+    private static string ErrorText(Exception ex) => L.F("Error: {0}", ex.Message);
 
     private void FillCache()
     {

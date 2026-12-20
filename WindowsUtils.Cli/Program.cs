@@ -9,6 +9,8 @@ namespace WindowsUtils.Cli;
 // nothing is changed — destructive actions stay in the GUI only. Long scans stop with Ctrl+C.
 static class Program
 {
+    private const string MissingHost = "Missing host.";
+
     private sealed record Command(
         string Name,
         string[] Aliases,
@@ -75,7 +77,7 @@ static class Program
             async (a, ct) =>
             {
                 if (a.Length == 0)
-                    return Error("Missing host.", "resolve <host>");
+                    return Error(MissingHost, "resolve <host>");
                 return Print(await PcTools.ResolveHost(a[0], ct));
             }),
 
@@ -104,7 +106,7 @@ static class Program
             async (a, ct) =>
             {
                 if (a.Length == 0)
-                    return Error("Missing host.", "ping <host> [n]");
+                    return Error(MissingHost, "ping <host> [n]");
                 var n = OptionalInt(a, 1, "count", 4);
                 if (n.IsFailed)
                     return Error(n.Errors[0].Message);
@@ -137,7 +139,7 @@ static class Program
 
                 var args = positional.ToArray();
                 if (args.Length == 0)
-                    return Error("Missing host.", "traceroute <host> [port] [hops] [--no-names] [--timeout ms]");
+                    return Error(MissingHost, "traceroute <host> [port] [hops] [--no-names] [--timeout ms]");
                 var limits = OptionalInt(args, 1, "port", 80)
                     .Bind(port => OptionalInt(args, 2, "hops", 10).Map(hops => (Port: port, Hops: hops)));
                 if (limits.IsFailed)
@@ -152,7 +154,7 @@ static class Program
             async (a, ct) =>
             {
                 if (a.Length == 0)
-                    return Error("Missing host.", "tlscheck <host> [port]");
+                    return Error(MissingHost, "tlscheck <host> [port]");
                 var port = OptionalInt(a, 1, "port", 443);
                 if (port.IsFailed)
                     return Error(port.Errors[0].Message);
