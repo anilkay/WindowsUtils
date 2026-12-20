@@ -90,10 +90,11 @@ public class CleanupListControl : UtilityControl
             {
                 var kind = _kind;
                 var size = await Task.Run(() => Measure(kind, location, token), token);
+                // Nothing is ticked by default: cleaning is permanent, so the user ticks each location to clear.
                 object[] values = kind == CleanupListKind.Temp
-                    ? [size.CleanableBytes > 0, L.V(location.Name), size.Files.ToString("N0"), FormatBytes(size.Bytes),
+                    ? [false, L.V(location.Name), size.Files.ToString("N0"), FormatBytes(size.Bytes),
                        FormatBytes(size.CleanableBytes), L.V(location.Description)]
-                    : [size.CleanableBytes > 0, L.V(location.Name), size.Files.ToString("N0"), FormatBytes(size.Bytes),
+                    : [false, L.V(location.Name), size.Files.ToString("N0"), FormatBytes(size.Bytes),
                        L.V(location.Description)];
                 var row = _grid.Rows[_grid.Rows.Add(values)];
                 row.Tag = size;
