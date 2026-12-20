@@ -65,6 +65,7 @@ public static class PcTools
         new(CreateFunction(new Func<string, int, int, CancellationToken, string>(FindDuplicateFiles)), false),
         new(CreateFunction(new Func<string, int, CancellationToken, string>(GetFolderSizes)), false),
         new(CreateFunction(new Func<CancellationToken, string>(GetTempCleanupSizes)), false),
+        new(CreateFunction(new Func<CancellationToken, string>(GetDevCacheSizes)), false),
         new(CreateFunction(new Func<string, int, CancellationToken, string>(GetDotNetBuildOutputs)), false),
         new(CreateFunction(new Func<string>(GetStartupPrograms)), false),
         new(CreateFunction(new Func<string>(GetBatteryReport)), false),
@@ -331,6 +332,24 @@ public static class PcTools
             $"{s.Location.Name}: {ByteFormatter.FormatBytes(s.Bytes)} in {s.Files:N0} files, "
             + $"cleanable {ByteFormatter.FormatBytes(s.CleanableBytes)} ({string.Join("; ", s.Location.Roots.Take(3))}"
             + (s.Location.Roots.Count > 3 ? $"; +{s.Location.Roots.Count - 3} more" : "") + ")"));
+        return Lines(lines);
+    });
+
+    [Description("Reports how much space developer package caches take (NuGet, npm, pnpm, Yarn, pip, uv, Poetry, Cargo, "
+        + "Go, Maven, Gradle, Composer, Pub), with file counts and folders. Read-only: it never deletes anything; "
+        + "cleaning is done by the user on the Dev Cache Cleaner screen.")]
+    public static string GetDevCacheSizes(CancellationToken cancellationToken = default) => Run(() =>
+    {
+        var sizes = DevCacheCleaner.GetLocations().Select(l => DevCacheCleaner.Measure(l, cancellationToken)).ToList();
+        if (sizes.Count == 0)
+            return "(no developer package caches found)";
+        var lines = new List<string>
+        {
+            $"Total {ByteFormatter.FormatBytes(sizes.Sum(s => s.Bytes))} in {sizes.Count} cache(s).",
+        };
+        lines.AddRange(sizes.Select(s =>
+            $"{s.Location.Name}: {ByteFormatter.FormatBytes(s.Bytes)} in {s.Files:N0} files "
+            + $"({string.Join("; ", s.Location.Roots.Take(3))}{(s.Location.Roots.Count > 3 ? $"; +{s.Location.Roots.Count - 3} more" : "")})"));
         return Lines(lines);
     });
 

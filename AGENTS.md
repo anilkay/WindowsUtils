@@ -23,7 +23,9 @@ WindowsUtils.Core/       # class library (net11.0, no WinForms): reusable logic
 ├── IO/FileScanner.cs     # safe file scanning: top-N largest files, folder contents, directory sizes
 ├── IO/DuplicateFinder.cs # duplicate files: group by size, then prefix hash, then SHA-256
 ├── IO/RecycleBin.cs      # send to Recycle Bin via shell, asks before permanent delete
+├── IO/SafeCleanup.cs     # shared hardened deletion engine for fixed safe folders (root validation, handle-based delete, optional read-only clear); used by TempCleaner and DevCacheCleaner
 ├── IO/TempCleaner.cs     # temp/cache cleanup over a fixed list of safe folders (incl. Windows Update download cache): measure, then delete files older than 24 h; Clean returns Result and deletes by handle
+├── IO/DevCacheCleaner.cs # developer package cache folders (NuGet, npm, pnpm, Yarn, pip, uv, Poetry, Cargo, Go, Maven, Gradle, Composer, Pub; env overrides): measure and delete all cache files safely; returns Result
 ├── IO/BuildArtifactCleaner.cs # .NET bin/obj output folders next to project files: scan, then safe permanent delete (skips reparse points); Clean returns Result
 ├── IO/FileLocks.cs       # processes that have a file open via the Restart Manager (RmStartSession/RmRegisterResources/RmGetList); raw-byte parsing; returns Result
 ├── Net/NetworkInfo.cs    # network adapters + ping
@@ -75,7 +77,7 @@ WindowsUtils/            # WinForms app (net11.0-windows), references Core
     └── *Control.cs       # one self-contained UserControl per utility
 ```
 
-Current utilities: System Information, Update History, Event Log Summary, Disk Info, Disk Health, Network Info, TCP Traceroute, Firewall Ports, Open Ports, File Locks, TLS Settings, File Hash Calculator, Environment Variables, Battery and Power, Installed Programs, Startup Programs, Local Users, Folder Size Analyzer, Largest Files, Duplicate Files, Temp Cleaner, Build Cleaner, AI Chat. (Process Manager existed but was removed — do not re-add unless asked.)
+Current utilities: System Information, Update History, Event Log Summary, Disk Info, Disk Health, Network Info, TCP Traceroute, Firewall Ports, Open Ports, File Locks, TLS Settings, File Hash Calculator, Environment Variables, Battery and Power, Installed Programs, Startup Programs, Local Users, Folder Size Analyzer, Largest Files, Duplicate Files, Temp Cleaner, Build Cleaner, Dev Cache Cleaner, AI Chat. (Process Manager existed but was removed — do not re-add unless asked.)
 
 ## Conventions
 

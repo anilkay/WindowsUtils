@@ -1759,4 +1759,118 @@
   <data name="value:Minimal" xml:space="preserve">
     <value>En düşük</value>
   </data>
+  <data name="Dev Cache Cleaner" xml:space="preserve">
+    <value>Geliştirici Önbellekleri</value>
+  </data>
+  <data name="See and clean package manager caches (NuGet, npm, pip, uv, Cargo, Go...)." xml:space="preserve">
+    <value>Paket yöneticisi önbelleklerini (NuGet, npm, pip, uv, Cargo, Go...) görün ve temizleyin.</value>
+  </data>
+  <data name="Cache" xml:space="preserve">
+    <value>Önbellek</value>
+  </data>
+  <data name="Clears the selected package caches completely; files in use are skipped. Packages download again when needed." xml:space="preserve">
+    <value>Seçilen paket önbelleklerini tamamen temizler; kullanımda olan dosyalar atlanır. Paketler gerektiğinde yeniden indirilir.</value>
+  </data>
+  <data name="Measuring package caches..." xml:space="preserve">
+    <value>Paket önbellekleri ölçülüyor...</value>
+  </data>
+  <data name="No developer cache folders found on this PC." xml:space="preserve">
+    <value>Bu bilgisayarda geliştirici önbellek klasörü bulunamadı.</value>
+  </data>
+  <data name="{0} in {1} caches; all of it can be cleaned." xml:space="preserve">
+    <value>{1} önbellekte {0}; tamamı temizlenebilir.</value>
+  </data>
+  <data name="Tick at least one cache to clean." xml:space="preserve">
+    <value>Temizlemek için en az bir önbellek işaretleyin.</value>
+  </data>
+  <data name="Permanently delete {0} of package cache files?" xml:space="preserve">
+    <value>Paket önbellek dosyalarının {0} kadarı kalıcı olarak silinsin mi?</value>
+  </data>
+  <data name="The files are not moved to the Recycle Bin. Files in use are skipped. Packages download again when needed." xml:space="preserve">
+    <value>Dosyalar Geri Dönüşüm Kutusu'na taşınmaz. Kullanımda olan dosyalar atlanır. Paketler gerektiğinde yeniden indirilir.</value>
+  </data>
+  <data name="Clean Dev Caches" xml:space="preserve">
+    <value>Geliştirici Önbelleklerini Temizle</value>
+  </data>
+  <data name="Some caches were not cleaned:" xml:space="preserve">
+    <value>Bazı önbellekler temizlenmedi:</value>
+  </data>
+  <data name="value:NuGet" xml:space="preserve">
+    <value>NuGet</value>
+  </data>
+  <data name="value:Global packages and HTTP cache (dotnet restore downloads them again)." xml:space="preserve">
+    <value>Genel paketler ve HTTP önbelleği (dotnet restore bunları yeniden indirir).</value>
+  </data>
+  <data name="value:npm" xml:space="preserve">
+    <value>npm</value>
+  </data>
+  <data name="value:npm package cache (installed again on the next npm install)." xml:space="preserve">
+    <value>npm paket önbelleği (sonraki npm install'da yeniden kurulur).</value>
+  </data>
+  <data name="value:pnpm" xml:space="preserve">
+    <value>pnpm</value>
+  </data>
+  <data name="value:pnpm content-addressable store (packages are downloaded again when needed)." xml:space="preserve">
+    <value>pnpm içerik adresli deposu (paketler gerektiğinde yeniden indirilir).</value>
+  </data>
+  <data name="value:Yarn" xml:space="preserve">
+    <value>Yarn</value>
+  </data>
+  <data name="value:Yarn package cache (installed again on the next yarn install)." xml:space="preserve">
+    <value>Yarn paket önbelleği (sonraki yarn install'da yeniden kurulur).</value>
+  </data>
+  <data name="value:pip" xml:space="preserve">
+    <value>pip</value>
+  </data>
+  <data name="value:pip wheel and HTTP cache (downloaded again when needed)." xml:space="preserve">
+    <value>pip wheel ve HTTP önbelleği (gerektiğinde yeniden indirilir).</value>
+  </data>
+  <data name="value:uv" xml:space="preserve">
+    <value>uv</value>
+  </data>
+  <data name="value:uv package cache (downloaded again when needed)." xml:space="preserve">
+    <value>uv paket önbelleği (gerektiğinde yeniden indirilir).</value>
+  </data>
+  <data name="value:Poetry" xml:space="preserve">
+    <value>Poetry</value>
+  </data>
+  <data name="value:Poetry artifact cache (virtualenvs are left alone)." xml:space="preserve">
+    <value>Poetry yapıt önbelleği (sanal ortamlar korunur).</value>
+  </data>
+  <data name="value:Cargo" xml:space="preserve">
+    <value>Cargo</value>
+  </data>
+  <data name="value:Cargo registry and git caches (fetched again on the next build)." xml:space="preserve">
+    <value>Cargo kayıt defteri ve git önbellekleri (sonraki derlemede yeniden indirilir).</value>
+  </data>
+  <data name="value:Go" xml:space="preserve">
+    <value>Go</value>
+  </data>
+  <data name="value:Go module download cache and build cache (downloaded and rebuilt again)." xml:space="preserve">
+    <value>Go modül indirme ve derleme önbelleği (yeniden indirilir ve derlenir).</value>
+  </data>
+  <data name="value:Maven" xml:space="preserve">
+    <value>Maven</value>
+  </data>
+  <data name="value:Local Maven repository (~/.m2/repository); artifacts are downloaded again." xml:space="preserve">
+    <value>Yerel Maven deposu (~/.m2/repository); yapıtlar yeniden indirilir.</value>
+  </data>
+  <data name="value:Gradle" xml:space="preserve">
+    <value>Gradle</value>
+  </data>
+  <data name="value:Gradle caches and wrapper distributions (downloaded again when needed)." xml:space="preserve">
+    <value>Gradle önbellekleri ve wrapper dağıtımları (gerektiğinde yeniden indirilir).</value>
+  </data>
+  <data name="value:Composer" xml:space="preserve">
+    <value>Composer</value>
+  </data>
+  <data name="value:Composer package cache (downloaded again when needed)." xml:space="preserve">
+    <value>Composer paket önbelleği (gerektiğinde yeniden indirilir).</value>
+  </data>
+  <data name="value:Pub" xml:space="preserve">
+    <value>Pub</value>
+  </data>
+  <data name="value:Hosted and git packages (pub get downloads them again; activated tools are kept)." xml:space="preserve">
+    <value>İndirilen ve git paketleri (pub get bunları yeniden indirir; etkinleştirilmiş araçlar korunur).</value>
+  </data>
 </root>
