@@ -1870,4 +1870,97 @@
   <data name="Close IDEs and build servers before cleaning: files they keep open are skipped and can leave a cache partially cleaned." xml:space="preserve">
     <value>Temizlemeden önce IDE'leri ve derleme sunucularını kapatın: açık tuttukları dosyalar atlanır ve önbellek yarım temizlenmiş kalabilir.</value>
   </data>
+  <data name="Hosts and DNS" xml:space="preserve">
+    <value>Hosts ve DNS</value>
+  </data>
+  <data name="Edit the hosts file, see and flush the DNS cache, and resolve hosts." xml:space="preserve">
+    <value>Hosts dosyasını düzenleyin, DNS önbelleğini görün ve temizleyin, ad çözümlemesi yapın.</value>
+  </data>
+  <data name="Hosts file" xml:space="preserve">
+    <value>Hosts dosyası</value>
+  </data>
+  <data name="Hosts file content" xml:space="preserve">
+    <value>Hosts dosyası içeriği</value>
+  </data>
+  <data name="Reload" xml:space="preserve">
+    <value>Yeniden Yükle</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Kaydet</value>
+  </data>
+  <data name="Save Hosts File" xml:space="preserve">
+    <value>Hosts Dosyasını Kaydet</value>
+  </data>
+  <data name="{0} active entries." xml:space="preserve">
+    <value>{0} etkin kayıt.</value>
+  </data>
+  <data name="No changes to save." xml:space="preserve">
+    <value>Kaydedilecek değişiklik yok.</value>
+  </data>
+  <data name="Save the changes to the hosts file? A backup of the current file is saved next to it first." xml:space="preserve">
+    <value>Hosts dosyasındaki değişiklikler kaydedilsin mi? Önce mevcut dosyanın yedeği yanına kaydedilir.</value>
+  </data>
+  <data name="Saving the hosts file..." xml:space="preserve">
+    <value>Hosts dosyası kaydediliyor...</value>
+  </data>
+  <data name="Saved with {0} active entries. Backup: {1}" xml:space="preserve">
+    <value>{0} etkin kayıtla kaydedildi. Yedek: {1}</value>
+  </data>
+  <data name="Discard unsaved changes to the hosts file?" xml:space="preserve">
+    <value>Hosts dosyasındaki kaydedilmemiş değişiklikler atılsın mı?</value>
+  </data>
+  <data name="Resolve a host" xml:space="preserve">
+    <value>Bir ad çözümle</value>
+  </data>
+  <data name="Host name or IP address (e.g. example.com)" xml:space="preserve">
+    <value>Ad veya IP adresi (örn. example.com)</value>
+  </data>
+  <data name="Resolve" xml:space="preserve">
+    <value>Çözümle</value>
+  </data>
+  <data name="Enter a host name or IP address." xml:space="preserve">
+    <value>Bir ad veya IP adresi girin.</value>
+  </data>
+  <data name="Resolving {0}..." xml:space="preserve">
+    <value>{0} çözümleniyor...</value>
+  </data>
+  <data name="Resolved {0}: {1}" xml:space="preserve">
+    <value>Çözümlendi {0}: {1}</value>
+  </data>
+  <data name="Resolve cancelled." xml:space="preserve">
+    <value>Çözümleme iptal edildi.</value>
+  </data>
+  <data name="DNS cache" xml:space="preserve">
+    <value>DNS önbelleği</value>
+  </data>
+  <data name="Filter cache entries..." xml:space="preserve">
+    <value>Önbellek kayıtlarını filtrele...</value>
+  </data>
+  <data name="Flush DNS Cache" xml:space="preserve">
+    <value>DNS Önbelleğini Temizle</value>
+  </data>
+  <data name="Reading the DNS cache..." xml:space="preserve">
+    <value>DNS önbelleği okunuyor...</value>
+  </data>
+  <data name="Flushing the DNS cache..." xml:space="preserve">
+    <value>DNS önbelleği temizleniyor...</value>
+  </data>
+  <data name="DNS cache flushed." xml:space="preserve">
+    <value>DNS önbelleği temizlendi.</value>
+  </data>
+  <data name="{0} cached entries." xml:space="preserve">
+    <value>{0} önbellek kaydı.</value>
+  </data>
+  <data name="{0} of {1} cached entries shown." xml:space="preserve">
+    <value>{1} önbellek kaydından {0} tanesi gösteriliyor.</value>
+  </data>
+  <data name="Data" xml:space="preserve">
+    <value>Veri</value>
+  </data>
+  <data name="TTL (s)" xml:space="preserve">
+    <value>TTL (sn)</value>
+  </data>
+  <data name="Hosts file: {0}. Saving needs Administrator; a backup is written next to it first. DNS cache entries come from the Windows DNS Client." xml:space="preserve">
+    <value>Hosts dosyası: {0}. Kaydetmek için Yönetici yetkisi gerekir; önce yanına yedek yazılır. DNS önbellek kayıtları Windows DNS İstemcisi'nden gelir.</value>
+  </data>
 </root>

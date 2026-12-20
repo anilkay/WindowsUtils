@@ -65,6 +65,20 @@ static class Program
                 ? Fail("Missing file.", "lock <file>")
                 : Ok(PcTools.GetFileLocks(a[0], ct))),
 
+        new("hosts", [], "hosts", "Windows hosts file entries and content.",
+            (_, _) => Ok(PcTools.GetHostsFile())),
+
+        new("dnscache", ["dns"], "dnscache [filter] [n]", "Entries in the Windows DNS client cache.",
+            (a, _) => Respond(OptionalInt(a, 1, "count", 100).Map(n => PcTools.GetDnsCache(a.Length > 0 ? a[0] : "", n)))),
+
+        new("resolve", ["nslookup"], "resolve <host>", "Resolve a host name or IP address (DNS lookup).",
+            async (a, ct) =>
+            {
+                if (a.Length == 0)
+                    return Error("Missing host.", "resolve <host>");
+                return Print(await PcTools.ResolveHost(a[0], ct));
+            }),
+
         new("updates", ["wu"], "updates [n] [--failed]", "Windows Update history, newest first.",
             (a, _) =>
             {

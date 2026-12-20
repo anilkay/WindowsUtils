@@ -75,6 +75,9 @@ public static class PcTools
         new(CreateFunction(new Func<string>(GetFirewallPorts)), false),
         new(CreateFunction(new Func<bool, string, int, string>(GetOpenPorts)), false),
         new(CreateFunction(new Func<string, CancellationToken, string>(GetFileLocks)), false),
+        new(CreateFunction(new Func<string>(GetHostsFile)), true),
+        new(CreateFunction(new Func<string, int, string>(GetDnsCache)), false),
+        new(CreateFunction(new Func<string, CancellationToken, Task<string>>(ResolveHost)), true, true),
         new(CreateFunction(new Func<int, bool, string>(GetWindowsUpdateHistory)), false),
         new(CreateFunction(new Func<int, bool, int, CancellationToken, string>(GetEventLogSummary)), false),
         new(CreateFunction(new Func<string>(GetDiskHealth)), false),
@@ -573,6 +576,65 @@ public static class PcTools
             + (l.ServiceName.Length > 0 ? $", service {l.ServiceName}" : "")
             + (l.AppName.Length > 0 ? $", {l.AppName}" : "")
             + $" [{l.ApplicationType}]"));
+    }
+
+    [Description("Reads the Windows hosts file (System32\\drivers\\etc\\hosts): path, active entry count and content. "
+        + "Read-only. The user is asked to allow each call because it returns file contents.")]
+    public static string GetHostsFile() => Run(() =>
+        OperatingSystem.IsWindows()
+            ? HostsFile.Read().Map(DescribeHostsFile)
+            : NotOnWindows("Hosts file"));
+
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static string DescribeHostsFile(string content) => Lines([
+        $"Path: {HostsFile.FilePath}",
+        $"Active entries: {HostsFile.Parse(content).Count}",
+        "",
+        Truncate(content, 20000),
+    ]);
+
+    [Description("Lists the Windows DNS client cache entries: name, record type, data, TTL in seconds and status. Read-only.")]
+    public static string GetDnsCache(
+        [Description("Optional filter: matches name, record type, data or status. Empty for all.")] string filter = "",
+        [Description("Maximum entries to return (1-300).")] int maxResults = 100) => Run(() =>
+        OperatingSystem.IsWindows()
+            ? DnsTools.GetCache().Map(entries => DescribeDnsCache(entries, (filter ?? "").Trim(), Math.Clamp(maxResults, 1, 300)))
+            : NotOnWindows("DNS cache"));
+
+    private static string DescribeDnsCache(IReadOnlyList<DnsCacheEntry> entries, string filter, int max)
+    {
+        var rows = entries.Where(e => filter.Length == 0
+            || e.Name.Contains(filter, StringComparison.OrdinalIgnoreCase)
+            || e.Data.Contains(filter, StringComparison.OrdinalIgnoreCase)
+            || e.Type.Contains(filter, StringComparison.OrdinalIgnoreCase)
+            || e.Status.ToString() == filter).ToList();
+        if (rows.Count == 0)
+            return "(no matching DNS cache entries)";
+        var more = rows.Count > max ? $"{Environment.NewLine}... {rows.Count - max} more" : "";
+        return $"{rows.Count} entries:{Environment.NewLine}" + Lines(rows.Take(max).Select(e =>
+            $"{e.Name,-40} {e.Type,-8} {(e.Status == 0 ? "OK" : e.Status.ToString()),-8} {e.Ttl,6}s  {e.Data}")) + more;
+    }
+
+    [Description("Resolves a host name to its IP addresses (or an IP address to its host name) through the OS DNS resolver, "
+        + "which also uses the hosts file and the DNS cache.")]
+    public static Task<string> ResolveHost(
+        [Description("Host name or IP address, e.g. example.com or 8.8.8.8.")] string host,
+        CancellationToken cancellationToken = default) => RunAsync(
+        () => ResolveHostAsync(host, cancellationToken),
+        ex => $"DNS lookup failed: {ex.GetBaseException().Message}");
+
+    private static async Task<Result<string>> ResolveHostAsync(string host, CancellationToken cancellationToken)
+    {
+        if (!OperatingSystem.IsWindows())
+            return Result.Fail<string>("Error: DNS lookup is only available on Windows.");
+        var valid = RequireHost(host);
+        if (valid.IsFailed)
+            return Result.Fail<string>(valid.Errors[0]);
+        var result = await DnsTools.ResolveAsync(valid.Value.Trim(), cancellationToken);
+        return result.Map(r => r.Addresses.Count == 0
+            ? $"No addresses found for {r.HostName}."
+            : $"{r.HostName}: {string.Join(", ", r.Addresses)}"
+                + (r.Aliases.Count > 0 ? $" (aliases: {string.Join(", ", r.Aliases)})" : ""));
     }
 
     [Description("Gets the Windows Update history (newest first): date, update title, KB number, install/uninstall "
