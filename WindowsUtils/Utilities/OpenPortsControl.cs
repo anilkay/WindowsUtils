@@ -66,14 +66,11 @@ public class OpenPortsControl : UtilityControl
     private void Fill()
     {
         var rows = _listeningOnly.Checked ? _ports.Where(p => p.IsListening).ToList() : _ports.ToList();
-        _table.BeginLoadData();
-        _table.Rows.Clear();
-        foreach (var p in rows)
-        {
-            _table.Rows.Add(p.Protocol, p.LocalAddress, p.LocalPort, p.RemoteAddress,
-                p.RemotePort is int remote ? remote : DBNull.Value, L.V(p.State), p.ProcessId, p.ProcessName);
-        }
-        _table.EndLoadData();
+        ReloadRows(_table, rows, p =>
+        [
+            p.Protocol, p.LocalAddress, p.LocalPort, p.RemoteAddress,
+            p.RemotePort is int remote ? remote : DBNull.Value, L.V(p.State), p.ProcessId, p.ProcessName
+        ]);
         ApplyFilter();
         var listening = _ports.Count(p => p.IsListening);
         _statusLabel.Text = L.F("{0} listening, {1} other connection(s).", listening, _ports.Count - listening);
@@ -81,11 +78,13 @@ public class OpenPortsControl : UtilityControl
 
     private void ApplyFilter()
     {
-        var filter = EscapeLike(_filterBox.Text);
-        _table.DefaultView.RowFilter = filter.Length == 0
-            ? ""
-            : $"ProcessName LIKE '%{filter}%' OR LocalAddress LIKE '%{filter}%' OR RemoteAddress LIKE '%{filter}%' "
-              + $"OR CONVERT(LocalPort, 'System.String') = '{filter}' OR CONVERT(RemotePort, 'System.String') = '{filter}' "
-              + $"OR CONVERT(ProcessId, 'System.String') = '{filter}'";
+        var filter = BuildTextFilter(_filterBox.Text, "ProcessName", "LocalAddress", "RemoteAddress");
+        if (filter.Length > 0)
+        {
+            var value = EscapeLike(_filterBox.Text);
+            filter += $" OR CONVERT(LocalPort, 'System.String') = '{value}' OR CONVERT(RemotePort, 'System.String') = '{value}' "
+                + $"OR CONVERT(ProcessId, 'System.String') = '{value}'";
+        }
+        _table.DefaultView.RowFilter = filter;
     }
 }

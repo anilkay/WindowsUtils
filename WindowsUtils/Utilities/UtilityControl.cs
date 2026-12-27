@@ -1,3 +1,4 @@
+using System.Data;
 using FluentResults;
 using WindowsUtils.Core;
 using WindowsUtils.Localization;
@@ -267,11 +268,36 @@ public abstract class UtilityControl : UserControl
         MessageBox.Show(heading + "\n\n" + string.Join("\n", reasons), caption, MessageBoxButtons.OK, MessageBoxIcon.Warning);
     }
 
+    /// <summary>Replaces all rows while data loading is suspended.</summary>
+    protected static void ReloadRows<T>(DataTable table, IEnumerable<T> items, Func<T, object?[]> rowFactory)
+    {
+        table.BeginLoadData();
+        try
+        {
+            table.Rows.Clear();
+            foreach (var item in items)
+                table.Rows.Add(rowFactory(item));
+        }
+        finally
+        {
+            table.EndLoadData();
+        }
+    }
+
     protected static string EscapeLike(string text) => text.Trim()
         .Replace("[", "[[]")
         .Replace("%", "[%]")
         .Replace("*", "[*]")
         .Replace("'", "''");
+
+    /// <summary>Builds an OR-combined DataView LIKE filter, or an empty filter for blank text.</summary>
+    protected static string BuildTextFilter(string text, params string[] columns)
+    {
+        var filter = EscapeLike(text);
+        return filter.Length == 0
+            ? ""
+            : string.Join(" OR ", columns.Select(column => $"{column} LIKE '%{filter}%'"));
+    }
 
     protected static DataGridView CreateGrid()
     {

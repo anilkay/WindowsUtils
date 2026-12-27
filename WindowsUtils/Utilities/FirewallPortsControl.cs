@@ -43,9 +43,7 @@ public class FirewallPortsControl : UtilityControl
     private Task LoadAsync() =>
         LoadIntoAsync(_refreshButton, _statusLabel, L.T("Reading firewall rules..."), () => FluentResults.Result.Ok(FirewallRules.GetInboundAllowRules()), rules =>
         {
-            _table.Rows.Clear();
-            foreach (var rule in rules)
-                _table.Rows.Add(rule.Protocol, rule.LocalPorts, rule.Name, rule.Application, rule.Profiles);
+            ReloadRows(_table, rules, rule => [rule.Protocol, rule.LocalPorts, rule.Name, rule.Application, rule.Profiles]);
             _table.DefaultView.Sort = "Protocol ASC, Name ASC";
             ApplyFilter();
             _statusLabel.Text = L.F("{0} enabled inbound allow rule(s).", rules.Count);
@@ -53,9 +51,6 @@ public class FirewallPortsControl : UtilityControl
 
     private void ApplyFilter()
     {
-        var filter = EscapeLike(_filterBox.Text);
-        _table.DefaultView.RowFilter = filter.Length == 0
-            ? ""
-            : $"Name LIKE '%{filter}%' OR LocalPorts LIKE '%{filter}%'";
+        _table.DefaultView.RowFilter = BuildTextFilter(_filterBox.Text, "Name", "LocalPorts");
     }
 }

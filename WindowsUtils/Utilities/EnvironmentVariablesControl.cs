@@ -42,9 +42,8 @@ public class EnvironmentVariablesControl : UtilityControl
             _ => EnvironmentVariableTarget.Process,
         };
 
-        _table.Rows.Clear();
-        foreach (DictionaryEntry entry in Environment.GetEnvironmentVariables(target))
-            _table.Rows.Add(entry.Key.ToString(), entry.Value?.ToString() ?? "");
+        ReloadRows(_table, Environment.GetEnvironmentVariables(target).Cast<DictionaryEntry>(),
+            entry => [entry.Key.ToString(), entry.Value?.ToString() ?? ""]);
         _table.DefaultView.Sort = "Name ASC";
     }
 }
