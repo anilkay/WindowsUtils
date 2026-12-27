@@ -60,11 +60,7 @@ public class UpdateHistoryControl : UtilityControl
     private Task LoadAsync() =>
         LoadIntoAsync(_refreshButton, _statusLabel, L.T("Reading Windows Update history..."), () => WindowsUpdateHistory.Get(500), entries =>
         {
-            _table.BeginLoadData();
-            _table.Rows.Clear();
-            foreach (var e in entries)
-                _table.Rows.Add(e.Date, e.Title, e.KbArticle, L.V(e.Operation), L.V(e.ResultText), e.Succeeded, e.ErrorCode);
-            _table.EndLoadData();
+            ReloadRows(_table, entries, e => [e.Date, e.Title, e.KbArticle, L.V(e.Operation), L.V(e.ResultText), e.Succeeded, e.ErrorCode]);
             _table.DefaultView.Sort = "Date DESC";
             ApplyFilter();
             _statusLabel.Text = L.F("{0} entries, {1} failed.", entries.Count, entries.Count(e => !e.Succeeded));
@@ -72,10 +68,10 @@ public class UpdateHistoryControl : UtilityControl
 
     private void ApplyFilter()
     {
-        var filter = EscapeLike(_filterBox.Text);
+        var filter = BuildTextFilter(_filterBox.Text, "Title", "Kb");
         var parts = new List<string>();
         if (filter.Length > 0)
-            parts.Add($"(Title LIKE '%{filter}%' OR Kb LIKE '%{filter}%')");
+            parts.Add($"({filter})");
         if (_failedOnly.Checked)
             parts.Add("Succeeded = false");
         _table.DefaultView.RowFilter = string.Join(" AND ", parts);

@@ -64,23 +64,17 @@ public class InstalledProgramsControl : UtilityControl
     private Task LoadAsync() =>
         LoadIntoAsync(_refreshButton, _statusLabel, L.T("Reading installed programs..."), () => FluentResults.Result.Ok(InstalledPrograms.Get()), programs =>
         {
-            _table.BeginLoadData();
-            _table.Rows.Clear();
-            foreach (var p in programs)
-            {
-                _table.Rows.Add(p.Name, p.Version, p.Publisher, p.SizeBytes is long size ? size : DBNull.Value,
-                    p.InstallDate is DateTime date ? date : DBNull.Value, p.Scope, p.InstallLocation);
-            }
-            _table.EndLoadData();
+            ReloadRows(_table, programs, p =>
+            [
+                p.Name, p.Version, p.Publisher, p.SizeBytes is long size ? size : DBNull.Value,
+                p.InstallDate is DateTime date ? date : DBNull.Value, p.Scope, p.InstallLocation
+            ]);
             ApplyFilter();
             _statusLabel.Text = L.F("{0} programs, {1} reported size.", programs.Count, FormatBytes(programs.Sum(p => p.SizeBytes ?? 0)));
         });
 
     private void ApplyFilter()
     {
-        var filter = EscapeLike(_filterBox.Text);
-        _table.DefaultView.RowFilter = filter.Length == 0
-            ? ""
-            : $"Name LIKE '%{filter}%' OR Publisher LIKE '%{filter}%'";
+        _table.DefaultView.RowFilter = BuildTextFilter(_filterBox.Text, "Name", "Publisher");
     }
 }
