@@ -147,6 +147,10 @@ public static partial class PcTools
         }
     }
 
+    // Exit of every tool: success is the text itself, a failure is its first error's message.
+    // Errors that wrap an exception (ExceptionalError, e.g. an unreadable file from FileHasher)
+    // read "Error: ..." like an exception caught here; check failures keep their own wording.
+    // Cancellation is not a failure: it propagates so the chat can cancel the whole request.
     private static string Run(Func<Result<string>> tool, Func<Exception, string>? describeException = null)
     {
         try
@@ -201,6 +205,4 @@ public static partial class PcTools
         string.IsNullOrWhiteSpace(host) || host.Trim().Length > 253
             ? Result.Fail<string>("Enter a host name or IP address.")
             : host;
-
-    // A scan that hit an error on its (single) root fails as a whole; the tools pass one root.
 }

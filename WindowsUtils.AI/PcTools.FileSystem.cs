@@ -244,10 +244,7 @@ public static partial class PcTools
 
     // ---- Railway plumbing -------------------------------------------------------------------
 
-    // Exit of every tool: success is the text itself, a failure is its first error's message.
-    // Errors that wrap an exception (ExceptionalError, e.g. an unreadable file from FileHasher)
-    // read "Error: ..." like an exception caught here; check failures keep their own wording.
-    // Cancellation is not a failure: it propagates so the chat can cancel the whole request.
+    // A scan that hit an error on its (single) root fails as a whole; the tools pass one root.
     private static Result<(IReadOnlyList<T> Items, long Scanned)> WithoutScanErrors<T>(
         (IReadOnlyList<T> Items, long Scanned, IReadOnlyList<ScanError> Errors) scan)
     {

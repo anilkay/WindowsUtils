@@ -57,7 +57,12 @@ WindowsUtils.Core/       # class library (net11.0, no WinForms): reusable logic
 └── SystemInfo/NetFrameworkDetector.cs # installed .NET Framework: NDP\v4\Full Release DWORD (4.5-4.8.1) + legacy v3.5/v3.0/v2.0/v1.1 keys
 WindowsUtils.AI/         # class library (net11.0, no WinForms): AI chat logic
 ├── ChatSession.cs        # agent creation, session, streaming, reasoning-effort retry
-├── PcTools.cs            # read-only PC inspection tools exposed to the agent; each tool is a Result railway ending in Run()
+├── ChatSessionCache.cs   # reuses the chat session for unchanged options; resets the conversation
+├── PcTools.cs            # tool registration, chat client and shared Result/path/output helpers
+├── PcTools.System.cs     # system information, runtimes, processes, installed software, updates, events and disk health
+├── PcTools.FileSystem.cs # drive/file scans, cleanup measurements, file locks, text reads and hashes
+├── PcTools.Network.cs    # adapters, ping/traceroute, firewall/ports, hosts/DNS and TLS tools
+├── PcTools.Environment.cs # read-only user/machine environment variable tools
 ├── ChatSettingsStore.cs  # endpoint/model persistence (%AppData%\WindowsUtils\chat.json); returns Result
 ├── CredentialStore.cs    # API key in Windows Credential Manager (advapi32), one entry per endpoint host; Save/Delete return Result
 ├── McpServerHost.cs      # local MCP server (streamable HTTP, loopback): agent as tool + PcTools as MCP tools
@@ -126,7 +131,7 @@ Current utilities: System Information, Update History, Event Log Summary, Disk I
 - **AIFunctionFactory marshals results to `JsonElement` by default** (Microsoft.Extensions.AI 10.x). Over MCP the SDK then serializes that JsonElement a second time, so text arrives quoted with `\n` escapes (`"line1\nline2"`) instead of plain text. Create agent/MCP functions via `PcTools.CreateFunction(...)`, which passes results through unchanged.
 - **FluentResults `Bind` with an `async` lambda is ambiguous** (`Task` and `ValueTask` overloads both match, CS0121). Bind to a non-async lambda that calls an `async Task<Result<T>>` method instead (`RequireHost(host).Bind(h => PingAsync(h, ...))` in `PcTools`).
 - **`Result` can clash with a member name**: a `Form` with a `Result` property (`AddUserWizardForm`) hides the FluentResults type; write `FluentResults.Result.Fail(...)` there.
-- **Shared helpers**: UI grid helpers live in `UtilityControl` (`CreateGrid()`, `AddBoundColumn()`, `MakeUnsortable()`); reusable logic lives in Core (`ByteFormatter`, `FileHasher`, `FileScanner`). `UtilityControl.FormatBytes()` just delegates to Core.
+- **Shared helpers**: UI grid helpers live in `UtilityControl` (`CreateGrid()`, `AddBoundColumn()`, `MakeUnsortable()`, `ReloadRows()`, `BuildTextFilter()`); reusable logic lives in Core (`ByteFormatter`, `FileHasher`, `FileScanner`). `UtilityControl.FormatBytes()` just delegates to Core.
 
 ## Patterns in use
 
